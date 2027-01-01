@@ -1,0 +1,48 @@
+CC ?= cc
+PYTHON ?= python3
+ZIG ?= zig
+BUILD := build
+DEPS := $(BUILD)/deps
+SRC := src/server.c src/books.c $(DEPS)/picohttpparser.c
+HEADERS := src/server.h src/books.h $(BUILD)/page.h $(DEPS)/picohttpparser.h
+FLAGS := -std=c11 -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 -fsigned-char -Wall -Wextra -Werror -pthread -I$(BUILD) -I$(DEPS) -Isrc
+QR := $(DEPS)/qrcodegen.c
+SDK := $(DEPS)/libinkview.so
+DEVICE_HEADERS := $(DEPS)/qrcodegen.h $(DEPS)/inkview.h $(DEPS)/hwconfig.h tools/shim/zlib.h
+APP := $(BUILD)/PocketDrop.app
+
+.PHONY: all device host test test-fat clean deps
+all: device
+device: $(APP)
+host: $(BUILD)/pocketdrop
+
+# Verify cached inputs once per invocation; missing files are fetched again.
+deps:
+	$(PYTHON) tools/deps.py $(DEPS)
+$(SDK) $(QR) $(DEPS)/picohttpparser.c $(DEPS)/picohttpparser.h $(filter $(DEPS)/%,$(DEVICE_HEADERS)): | deps
+
+$(BUILD)/page.h: web/index.html tools/embed.py $(QR) $(DEPS)/picohttpparser.c
+	@mkdir -p $(@D)
+	$(PYTHON) tools/embed.py $< $@ $(QR) $(DEPS)/picohttpparser.c
+
+$(APP): $(SRC) $(HEADERS) src/reader.c $(QR) $(SDK) $(DEVICE_HEADERS) Makefile
+	$(ZIG) cc -target arm-linux-gnueabi.2.23 -mcpu=cortex_a7 -Os -s $(FLAGS) \
+		-Itools/shim $(SRC) src/reader.c $(QR) $(SDK) -o $@
+
+$(BUILD)/pocketdrop: $(SRC) $(HEADERS) tests/host.c Makefile
+	$(CC) $(FLAGS) $(CFLAGS) $(SRC) tests/host.c -o $@
+
+$(BUILD)/idle-test: $(SRC) $(HEADERS) tests/host.c Makefile
+	$(CC) $(FLAGS) $(CFLAGS) -DIDLE_SECONDS=3 $(SRC) tests/host.c -o $@
+
+test: host $(BUILD)/idle-test
+	DROP_HOST=$(BUILD)/pocketdrop DROP_IDLE_HOST=$(BUILD)/idle-test $(PYTHON) tests/transfer.py
+
+$(BUILD)/fat-test: $(SRC) $(HEADERS) tests/host.c Makefile
+	$(CC) $(FLAGS) $(CFLAGS) -DTEST_OLD_FAT $(SRC) tests/host.c -o $@
+
+test-fat: $(BUILD)/fat-test $(BUILD)/idle-test
+	DROP_HOST=$< DROP_IDLE_HOST=$(BUILD)/idle-test $(PYTHON) tests/transfer.py
+
+clean:
+	rm -rf $(BUILD)

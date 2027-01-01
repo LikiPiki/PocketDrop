@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>PocketDrop · Книги на ридер</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#193f37;--muted:#52665e;--line:#d5ded6;--accent:#116451;--rust:#a3341c}
+body{margin:0;background:#f7f6ef;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(640px,92%);margin:0 auto;padding:clamp(20px,5vh,60px) 0}
+header,.row,.summary{display:flex;align-items:center;gap:12px}
+header{justify-content:space-between;margin-bottom:clamp(32px,7vh,72px);font-size:21px;font-weight:750;letter-spacing:-.7px}
+.brand{display:flex;align-items:center;gap:10px}
+.tag{font-size:12px;font-weight:600;letter-spacing:.03em;padding:6px 12px;border:1px solid var(--line);border-radius:24px}
+h1{font:normal clamp(33px,6.6vw,48px)/1.12 Georgia,serif;letter-spacing:-.035em;margin:0 0 12px}
+p{margin:0;color:var(--muted)}
+section>p{margin-bottom:26px}
+form,.drop{border:1px solid var(--line);border-radius:22px;background:#fffefa;padding:clamp(20px,5vw,36px)}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:8px}
+input,button{font:inherit;border-radius:12px;min-height:50px}
+input{padding:10px;width:100%;border:1px solid #9faea6;color:var(--ink);text-align:center;letter-spacing:.35em;font:600 24px/1.2 ui-monospace,monospace}
+button{cursor:pointer;background:var(--accent);color:white;border:0;padding:13px 26px;font-weight:600}
+button:disabled{opacity:.6;cursor:progress}
+button:focus-visible,input:focus-visible{outline:3px solid #cc5c3c;outline-offset:3px}
+button:hover{background:#0b4d40}
+form button{width:100%;margin-top:14px}
+[role=alert]:not(:empty){margin-top:14px;color:var(--rust)}
+.drop{text-align:center;border:2px dashed #9aafa0;background:#edf3e9}
+.drop.active{border-color:var(--accent);background:#d9ecda}
+.drop svg{display:block;margin:0 auto 15px}
+.drop p{margin:10px 0 0;font-size:14px}
+.formats{font-size:13px;text-align:center;margin:14px auto;color:var(--muted)}
+.summary{margin-top:28px;justify-content:space-between;flex-wrap:wrap}
+ul{padding:0;list-style:none;margin:12px 0}
+.row{padding:16px 0;border-top:1px solid var(--line)}
+.badge{flex:none;padding:10px 0;width:50px;text-align:center;background:#e7eae0;color:var(--muted);font-size:12px;font-weight:bold;border-radius:9px}
+.details{min-width:0;flex:1}
+.name{font-weight:550;overflow-wrap:anywhere;line-height:1.35}
+.info{font-size:14px;margin-top:3px}
+.bad .info{color:var(--rust)}
+.done .badge{background:#d4eadb;color:var(--accent)}
+.retry{background:none;color:var(--accent);font-size:14px;padding:8px;text-decoration:underline}
+.retry:hover{background:#e2ecdf}
+progress{display:block;width:100%;height:6px;margin-top:8px;accent-color:var(--accent)}
+footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;font-size:14px;color:var(--muted)}
+[hidden]{display:none!important}
+@media(pointer:coarse){.desktop{display:none}}
+@media(max-width:370px){.tag{display:none}.badge{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="brand">
+      <svg width="35" height="38" viewBox="0 0 36 40" fill="none" aria-hidden="true">
+        <path d="M3 9Q3 4 8 4L31 1V33L8 37Q3 38 3 33Z" fill="#125648"/>
+        <path d="M30 29L8 32Q4 33 7 35L30 32Z" fill="#fffefa"/>
+        <path d="M12 4L20 3V19L16 16L12 20Z" fill="#f5895e"/>
+      </svg>PocketDrop
+    </span>
+    <span class="tag">PocketBook Era Lite</span>
+  </header>
+  <noscript>Включите JavaScript в браузере для передачи книг.</noscript>
+  <section id="pairing">
+    <h1>Подключение к ридеру</h1>
+    <p>Введите шесть цифр с экрана PocketBook.</p>
+    <form id="pair">
+      <label for="pin">Код доступа</label>
+      <input id="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="000000" required>
+      <button id="submit" type="submit">Подключиться</button>
+      <p role="alert" id="error"></p>
+    </form>
+  </section>
+  <section id="transfer" hidden>
+    <h1>Книги на ридер</h1>
+    <p>Книги сохранятся в <strong>Books/Inbox</strong>. Файлы с таким же именем останутся на месте.</p>
+    <div class="drop" id="drop">
+      <svg width="116" height="74" viewBox="0 0 116 74" fill="none" aria-hidden="true">
+        <g stroke="#173f37" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M93 51H25a8 8 0 0 0 0 16h68" fill="#fffefa"/>
+          <path d="M93 51H25a8 8 0 0 0 0 16h68" stroke="#1b6654" stroke-width="5"/>
+          <path d="M92 59H30" stroke="#a8b5a2" stroke-width="1.6"/>
+          <path d="M30 50H93a8 8 0 0 0 0-16H30" fill="#fffefa" stroke="#d96540" stroke-width="5"/>
+          <path d="M31 42H85" stroke="#a8b5a2" stroke-width="1.6"/>
+          <path d="M50 35V54l6-4 6 4V35" fill="#f2bc63" stroke="none"/>
+          <path d="M58 25V5M50 13l8-8 8 8"/>
+          <path d="M35 21l-5-5m50 5 5-5" stroke="#70a08c"/>
+        </g>
+      </svg>
+      <input id="files" type="file" multiple hidden>
+      <button id="choose" type="button">Выбрать книги</button>
+      <p class="desktop">или перетащите их сюда</p>
+    </div>
+    <p class="formats">EPUB · FB2 · FB2.ZIP · PDF · DJVU · MOBI · TXT<br>До 512 МБ на файл</p>
+    <div class="summary" aria-live="polite">
+      <strong id="summary"></strong>
+      <button id="skip" class="retry" hidden>Пропустить</button>
+      <button id="resume" class="retry" hidden>Продолжить</button>
+    </div>
+    <ul id="queue"></ul>
+  </section>
+  <footer>Оставьте страницу открытой до конца передачи, затем нажмите «Выйти» на ридере. Через 3 минуты бездействия PocketDrop закроется и выключит Wi-Fi на ридере.</footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let token = '', running = false, paused = null;
+const jobs = [];
+const errors = {
+  409: 'Файл уже есть. Переименуйте новую книгу.',
+  413: 'Размер больше 512 МБ',
+  422: 'Проверьте имя, формат и размер файла',
+  503: 'Ридер занят. Повторите чуть позже.',
+  507: 'Недостаточно места на ридере',
+  500: 'Не удалось записать файл'
+};
+
+async function pair(pin) {
+  $('error').textContent = '';
+  $('submit').disabled = true;
+  $('submit').textContent = 'Подключение…';
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const r = await fetch('/pair', {method:'POST', headers:{'X-PIN':pin}, signal:controller.signal});
+    if (!r.ok) {
+      $('error').textContent = r.status === 429 ? 'Слишком много попыток. Подождите 30 секунд.' :
+        r.status === 401 ? 'Код не подошёл. Сверьте его с экраном ридера.' : 'Проверьте адрес ридера.';
+      $('pin').select();
+      return;
+    }
+    token = await r.text();
+    $('pin').value = '';
+    $('pairing').hidden = true;
+    $('transfer').hidden = false;
+    paused = null;
+    run();
+  } catch {
+    $('error').textContent = 'Нет связи. Проверьте Wi-Fi и адрес на экране ридера.';
+  } finally {
+    clearTimeout(timeout);
+    $('submit').disabled = false;
+    $('submit').textContent = 'Подключиться';
+  }
+}
+
+function summary() {
+  const saved = jobs.filter(j => j.state === 'done').length;
+  const complete = jobs.every(j => j.state === 'done' || j.state === 'bad');
+  const counts = `Сохранено ${saved} из ${jobs.length}`;
+  const skipped = complete && saved < jobs.length ? ` · Пропущено: ${jobs.length - saved}` : '';
+  $('summary').textContent = jobs.length ? (complete ? 'Готово. ' : paused ? 'Пауза. ' : '') + counts + skipped : '';
+  $('resume').hidden = $('skip').hidden = !paused;
+}
+
+function show(job, state, message, retry = false) {
+  job.state = state;
+  job.row.className = 'row ' + state;
+  job.info.textContent = message;
+  job.retry.hidden = !retry;
+  job.bar.hidden = state !== 'busy';
+}
+
+function add(files) {
+  if (!token) return;
+  for (const file of files) {
+    const row = document.createElement('li');
+    row.innerHTML = '<span class="badge"></span><div class="details"><div class="name"></div>' +
+      '<p class="info"></p><progress max="100" aria-label="Передано"></progress></div>' +
+      '<button class="retry">Повторить</button>';
+    row.querySelector('.name').textContent = file.name;
+    row.querySelector('.badge').textContent = file.name.split('.').pop().slice(0,4).toUpperCase();
+    const job = {file, row, info:row.querySelector('.info'), bar:row.querySelector('progress'), retry:row.querySelector('button')};
+    job.retry.onclick = () => { show(job,'waiting','В очереди'); summary(); run(); };
+    $('queue').append(row);
+    jobs.push(job);
+    if (!file.size || !/\.(epub|fb2|fb2\.zip|pdf|djvu?|mobi|txt)$/i.test(file.name)) show(job,'bad',errors[422]);
+    else if (file.size > 512*1024*1024) show(job,'bad',errors[413]);
+    else show(job,'waiting','В очереди');
+  }
+  summary();
+  run();
+}
+
+function send(job) {
+  return new Promise(resolve => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST','/upload');
+    xhr.setRequestHeader('Authorization','Bearer ' + token);
+    xhr.setRequestHeader('X-Book-Name',encodeURIComponent(job.file.name));
+    xhr.setRequestHeader('Content-Type','application/octet-stream');
+    job.bar.value = 0;
+    show(job,'busy','Отправка…');
+    let timer;
+    function watchdog() {
+      clearTimeout(timer);
+      timer = setTimeout(() => xhr.abort(), 45000);
+    }
+    xhr.upload.onprogress = e => {
+      watchdog();
+      if (!e.lengthComputable) return;
+      const percent = Math.floor(e.loaded * 100 / e.total);
+      job.bar.value = percent;
+      job.info.textContent = percent < 100 ? `${percent}%` : 'Сохранение на ридере…';
+    };
+    xhr.onloadend = () => { clearTimeout(timer); resolve(xhr.status); };
+    xhr.send(job.file);
+    watchdog();
+  });
+}
+
+async function run() {
+  if (running || paused || !token) return;
+  running = true;
+  try {
+    let job;
+    while ((job = jobs.find(j => j.state === 'waiting'))) {
+      const status = await send(job).catch(() => 0);
+      if (status === 201) {
+        show(job,'done','Сохранено');
+        job.file = null;
+      } else if (status === 401) {
+        show(job,'waiting','В очереди');
+        token = '';
+        $('transfer').hidden = true;
+        $('pairing').hidden = false;
+        $('error').textContent = 'Сеанс закончился. Введите новый код для продолжения.';
+        break;
+      } else if (!status || status === 503) {
+        paused = job;
+        if (!status) job.uncertain = true;
+        show(job,'waiting', errors[status] || 'Связь прервалась. Проверьте Wi-Fi и адрес ридера.');
+        break;
+      } else if (job.uncertain && status === 409) {
+        show(job,'bad','Файл уже есть. Возможно, он успел сохраниться. Проверьте Books/Inbox.');
+      } else {
+        show(job,'bad',errors[status] || `Ошибка ${status}`, status >= 500);
+      }
+      summary();
+    }
+  } finally {
+    running = false;
+    summary();
+  }
+}
+
+$('pair').onsubmit = e => { e.preventDefault(); pair($('pin').value); };
+$('choose').onclick = () => $('files').click();
+$('files').onchange = e => { add(e.target.files); e.target.value = ''; };
+function resume(skip) {
+  if (!paused) return;
+  if (skip) show(paused,'bad','Пропущено');
+  paused = null;
+  summary();
+  run();
+}
+$('resume').onclick = () => resume(false);
+$('skip').onclick = () => resume(true);
+document.ondragover = e => { e.preventDefault(); $('drop').classList.add('active'); };
+document.ondragleave = () => $('drop').classList.remove('active');
+document.ondrop = e => {
+  e.preventDefault();
+  $('drop').classList.remove('active');
+  add(e.dataTransfer.files);
+};
+const code = location.hash.slice(1);
+if (/^\d{6}$/.test(code)) {
+  history.replaceState(null,'','/');
+  pair(code);
+}
+</script>
+</body>
+</html>

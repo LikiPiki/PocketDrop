@@ -1,0 +1,1 @@
+/* InkView includes zlib.h but its public declarations use no zlib APIs. */

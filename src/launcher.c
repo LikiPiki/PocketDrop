@@ -56,18 +56,6 @@ static Edit append(Json container, const char *comma_item) {
     return (Edit){at, at, comma_item + !json_exists(json_first(container))};
 }
 
-static Edit erase(Json first, Json last) {
-    const char *start = json_raw(first), *end = json_raw(last) + json_raw_length(last);
-    const char *prev = start;
-    while (strchr(" \t\r\n", prev[-1])) prev--;
-    if (prev[-1] == ',') start = prev - 1;
-    else if (json_exists(json_next(last))) {
-        while (strchr(" \t\r\n", *end)) end++;
-        if (*end == ',') end++;
-    }
-    return (Edit){start, end, ""};
-}
-
 static bool equal(Json v, const char *str) {
     return json_type(v) == JSON_STRING && !json_string_compare(v, str);
 }
@@ -88,52 +76,43 @@ static Edit replace(Json first, Json last, const char *text) {
     return (Edit){json_raw(first), json_raw(last) + json_raw_length(last), text};
 }
 
-static MenuIcon inspect(const char *data, Edit edits[2]) {
-    if (!json_valid(data)) return MENU_ERROR;
+static bool plan(const char *data, Edit edits[2]) {
+    if (!json_valid(data)) return false;
     Json apps = json_get(data, "applications"), groups = json_get(data, "view.groups");
-    if (json_type(apps) != JSON_OBJECT || json_type(groups) != JSON_ARRAY) return MENU_ERROR;
-    Json own = {0}, stock = {0}, tile = {0}, target = {0};
+    if (json_type(apps) != JSON_OBJECT || json_type(groups) != JSON_ARRAY) return false;
+    Json stock = {0}, tile = {0}, target = {0};
     for (Json key = json_first(apps); json_exists(key); key = json_next(json_next(key))) {
         Json app = json_next(key), path = json_object_get(app, "path");
-        if (equal(key, ID)) {
-            if (json_exists(own) || !equal(path, APP_PATH) || !equal(json_object_get(app, "title"), "PocketDrop") ||
-                !equal(json_object_get(json_object_get(app, "icon"), "path"), ICON_DIR ICON) ||
-                !equal(json_object_get(json_object_get(app, "focused_icon"), "path"), ICON_DIR FOCUSED))
-                return MENU_MANAGED;
-            own = key;
-        } else if (equal(key, AUTO_ID)) {
-            if (json_exists(stock) || !automatic(app)) return MENU_MANAGED;
+        if (equal(key, AUTO_ID)) {
+            if (json_exists(stock) || !automatic(app)) return false;
             stock = key;
         } else if (equal(path, APP_PATH) || equal(path, "applications/" APP) ||
-                   equal(key, "U_PocketDrop")) {
-            return MENU_MANAGED;
+                   equal(key, ID) || equal(key, "U_PocketDrop")) {
+            return false;
         }
     }
     for (Json g = json_first(groups); json_exists(g); g = json_next(g)) {
         Json list = json_object_get(g, "apps"), title = json_object_get(g, "title");
-        if (json_type(title) != JSON_STRING) return MENU_ERROR;
-        if (!json_exists(list)) continue;
-        if (json_type(list) != JSON_ARRAY) return MENU_ERROR;
-        if (!json_exists(target) || equal(title, "@General")) target = list;
+        if (json_type(title) != JSON_STRING) return false;
+        if (json_exists(list) && json_type(list) != JSON_ARRAY) return false;
+        if (equal(title, "@General")) {
+            if (json_exists(target)) return false;
+            target = g;
+        }
         for (Json item = json_first(list); json_exists(item); item = json_next(item)) {
-            if (json_type(item) != JSON_STRING) return MENU_ERROR;
-            if (equal(item, "U_PocketDrop")) return MENU_MANAGED;
-            if (!equal(item, ID) && !equal(item, AUTO_ID)) continue;
-            if (json_exists(tile)) return MENU_MANAGED;
+            if (json_type(item) != JSON_STRING || equal(item, ID) || equal(item, "U_PocketDrop")) return false;
+            if (!equal(item, AUTO_ID)) continue;
+            if (json_exists(tile) || !equal(title, "@General")) return false;
             tile = item;
         }
     }
-    if (!json_exists(target)) return MENU_ERROR;
-    if (json_exists(own) != equal(tile, ID)) return MENU_MANAGED;
-    if (json_exists(own)) {
-        if (json_exists(stock)) return MENU_MANAGED;
-        edits[0] = erase(own, json_next(own));
-        edits[1] = erase(tile, tile);
-        return MENU_BOOK;
-    }
+    if (!json_exists(target)) return false;
     edits[0] = json_exists(stock) ? replace(stock, json_next(stock), entry + 1) : append(apps, entry);
-    edits[1] = json_exists(tile) ? replace(tile, tile, "\"" ID "\"") : append(target, ",\"" ID "\"");
-    return MENU_DEFAULT;
+    Json list = json_object_get(target, "apps");
+    if (json_exists(tile)) edits[1] = replace(tile, tile, "\"" ID "\"");
+    else if (json_exists(list)) edits[1] = append(list, ",\"" ID "\"");
+    else edits[1] = append(target, ",\"apps\":[\"" ID "\"]");
+    return true;
 }
 
 static char *patched(const char *data, Edit a, Edit b) {
@@ -183,8 +162,8 @@ static bool sync_dir(int dir) {
     return !fsync(dir) || errno == EINVAL || errno == EOPNOTSUPP;
 }
 
-static bool icons(int apps, bool install) {
-    if (install && mkdirat(apps, "icons", 0755) && errno != EEXIST) return false;
+static bool icons(int apps) {
+    if (mkdirat(apps, "icons", 0755) && errno != EEXIST) return false;
     int dir = openat(apps, "icons", O_DIRECTORY | O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
     if (dir < 0) return false;
     unsigned char bmp[BMP_SIZE];
@@ -193,54 +172,47 @@ static bool icons(int apps, bool install) {
     bool ok = true;
     for (int i = 0; i < 2; i++) {
         if (i) for (int p = PIXELS; p < BMP_SIZE; p++) bmp[p] = 255 - bmp[p];
-        bool same = same_file(dir, names[i], bmp, sizeof bmp);
-        if (install && !same && !create_file(dir, names[i], bmp, sizeof bmp)) { ok = false; break; }
-        if (!install && same) unlinkat(dir, names[i], 0);
+        if (!same_file(dir, names[i], bmp, sizeof bmp) && !create_file(dir, names[i], bmp, sizeof bmp)) {
+            ok = false;
+            break;
+        }
     }
     ok = ok && sync_dir(dir) && sync_dir(apps);
     close(dir);
     return ok;
 }
 
-static bool backup(int dir, const char *data, size_t len) {
-    if (create_file(dir, BACKUP, data, len)) return sync_dir(dir);
-    if (errno != EEXIST) return false;
-    size_t size;
-    char *original = read_file(dir, BACKUP, &size);
-    bool ok = original && json_validn(original, size);
-    free(original);
-    return ok;
-}
-
-static MenuIcon change(int dir, int apps, MenuAction action) {
+static bool install(int dir, int apps) {
+    /* A backup marks an earlier install, even if the user later reset or moved the tile. */
+    struct stat st;
+    if (!fstatat(dir, BACKUP, &st, AT_SYMLINK_NOFOLLOW) || errno != ENOENT) return false;
     size_t len;
     char *data = read_file(dir, VIEW, &len), *next = NULL;
-    MenuIcon state = MENU_ERROR;
+    bool installed = false;
     Edit edits[2];
-    if (!data || strlen(data) != len) goto done;
-    state = inspect(data, edits);
-    if (action == MENU_CHECK || state == MENU_MANAGED || state == MENU_ERROR) goto done;
-    MenuIcon desired = action == MENU_INSTALL ? MENU_BOOK : MENU_DEFAULT;
-    if (state == desired) goto done;
-    state = MENU_ERROR;
+    if (!data || strlen(data) != len || !plan(data, edits)) goto done;
     next = patched(data, edits[0], edits[1]);
-    if (!next || inspect(next, edits) != desired || !backup(dir, data, len)) goto done;
-    if (action == MENU_INSTALL && !icons(apps, true)) goto done;
+    if (!next || !json_valid(next) || !icons(apps)) goto done;
 
     /* Commit only after the backup and both icons are durable. Recheck the
        original in case a launcher or another installer changed it meanwhile. */
     const char *tmp = ".pocketdrop-view.tmp";
     if (!create_file(dir, tmp, next, strlen(next))) goto done;
-    if (!same_file(dir, VIEW, data, len) || renameat(dir, tmp, dir, VIEW)) {
+    if (!create_file(dir, BACKUP, data, len)) {
         unlinkat(dir, tmp, 0);
         goto done;
     }
-    state = desired;
-    if (sync_dir(dir) && action == MENU_REMOVE) icons(apps, false);
+    if (!sync_dir(dir) || !same_file(dir, VIEW, data, len) || renameat(dir, tmp, dir, VIEW)) {
+        unlinkat(dir, BACKUP, 0);
+        unlinkat(dir, tmp, 0);
+        goto done;
+    }
+    sync_dir(dir);
+    installed = true;
 done:
     free(data);
     free(next);
-    return state;
+    return installed;
 }
 
 static int subdir(int parent, const char *name) {
@@ -250,16 +222,16 @@ static int subdir(int parent, const char *name) {
     return child;
 }
 
-MenuIcon menu_icon(const char *root, MenuAction action) {
+bool install_menu_icon(const char *root) {
     int storage = open(root, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
-    if (storage < 0) return MENU_ERROR;
+    if (storage < 0) return false;
     int apps = subdir(dup(storage), "applications");
     int dir = subdir(subdir(subdir(storage, "system"), "config"), "desktop");
     struct stat st;
-    MenuIcon result = MENU_ERROR;
+    bool result = false;
     if (dir >= 0 && apps >= 0 && !fstatat(apps, APP, &st, AT_SYMLINK_NOFOLLOW) &&
         S_ISREG(st.st_mode) && st.st_size > 0 && !flock(dir, LOCK_EX | LOCK_NB))
-        result = change(dir, apps, action);
+        result = install(dir, apps);
     if (dir >= 0) close(dir);
     if (apps >= 0) close(apps);
     return result;

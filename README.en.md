@@ -4,7 +4,7 @@
 
 Send books from your phone or computer to your PocketBook over Wi-Fi using a web browser. The reader hosts the upload page, so you don’t need an internet connection, an account or a cloud service.
 
-**[Download PocketDrop v0.2.3 — choose your model](#download)** · [Release notes and SHA-256 checksums](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.3)
+**[Download PocketDrop v0.2.4 — choose your model](#download)** · [Release notes and SHA-256 checksums](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.4)
 
 ![PocketDrop on a PocketBook Era and in a phone browser, both showing three books saved](docs/images/pocketdrop-era-en.webp)
 
@@ -14,7 +14,7 @@ Send books from your phone or computer to your PocketBook over Wi-Fi using a web
 
 Find your model code under **Settings → About Device** and download one ZIP from the matching row. For example, **InkPad X (PB1040)** and **InkPad One (PB1030)** need different files.
 
-| Your PocketBook | v0.2.3 build |
+| Your PocketBook | v0.2.4 build |
 |---|---|
 | Era Lite (PB710), Era (PB700), Era Color (PB700K3) | [Standard · ZIP][standard] |
 | InkPad X (PB1040), InkPad Lite (PB970), InkPad 3 (PB740), InkPad 4 (PB743G) | [Standard · ZIP][standard] |
@@ -23,8 +23,8 @@ Find your model code under **Settings → About Device** and download one ZIP fr
 | Touch Lux 5 (PB628), Touch HD 3 (PB632), Color (PB633) | [Standard · ZIP][standard] |
 | **InkPad One (PB1030), Verta (PB635), Verta Color (PB635K3), Q (PB5084)** | [Experimental · armhf ZIP][armhf] |
 
-[standard]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.3/PocketDrop-v0.2.3.zip
-[armhf]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.3/PocketDrop-v0.2.3-armhf.zip
+[standard]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.4/PocketDrop-v0.2.4.zip
+[armhf]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.4/PocketDrop-v0.2.4-armhf.zip
 
 **Compatibility.** PocketDrop has been tested on the **Era Lite (PB710)**. We expect the standard build to work on the other listed models with [the same ABI and compatible firmware](docs/build-plan.md#firmware). The `armhf` build for RK3566 is experimental.
 
@@ -34,17 +34,19 @@ These builds don’t run on **InkPad X Pro (PB1040D)** or other Android readers.
 
 1. Extract the ZIP for your model on your computer.
 2. Connect the reader by USB and open its internal storage. Copy `PocketDrop.app` into the `applications` folder, replacing the old file if you’re updating.
-3. Safely eject the reader and disconnect the cable.
+3. Safely eject the reader, disconnect the cable and open **Applications → PocketDrop**.
+
+On [first launch](docs/images/reader-icon-en.png), PocketDrop adds its icon to **Applications → General** automatically. You can send books right away. To see the book and arrow in the menu, turn the reader off and back on.
+
+PocketDrop keeps icons set manually or by PB Community Market. On firmware without a compatible menu, the default icon stays in place.
 
 The installed version appears next to **PocketDrop** on the reader and in the browser.
 
-### Applications menu icon
+## Uninstall
 
-To use the PocketDrop logo, tap the **book with the arrow** on the welcome screen, choose [**Set icon**](docs/images/reader-icon-en.png) and restart your reader. To switch back, tap the book again, choose **Restore default** and restart.
+Delete `applications/PocketDrop.app`. To reset the reader’s language preference, delete `system/config/PocketDrop.lang`. Your books stay in `Books/Inbox`.
 
-PocketDrop backs up the original menu to `system/config/desktop/view.json.pocketdrop.bak` before the first change. It respects icons set by PB Community Market or by hand. You can keep using the default icon on firmware without a compatible `view.json`.
-
-To uninstall, restore the default icon if you set one in PocketDrop, then delete `applications/PocketDrop.app`. To reset the reader’s language preference, delete `system/config/PocketDrop.lang`. Your books stay in `Books/Inbox`.
+If a shortcut remains, remove the `U_pocketdrop` entry from `applications` and its name from the `apps` list in `system/config/desktop/view.json`, then restart the reader. PocketDrop saves the original menu as `view.json.pocketdrop.bak` in the same folder before installing the icon. Only restore the whole backup if you haven’t changed the menu since then.
 
 ## Send books
 

@@ -40,16 +40,18 @@ PocketDrop has been tested on the **Era Lite (PB710)**. These are **v0.2.2** ref
 
 Данные о загрузчике и платформе: [InkPad One](https://github.com/koreader/koreader/issues/15018#issuecomment-5083922337), [Verta и Verta Color](https://github.com/koreader/koreader/blob/f2b9777d223179e4c208c2c845d1c6bf3d11d4f3/frontend/device/pocketbook/device.lua#L771-L790), [InkPad One и Q](https://github.com/koreader/koreader/blob/f2b9777d223179e4c208c2c845d1c6bf3d11d4f3/frontend/device/pocketbook/device.lua#L970-L993). Это данные о типе сборки для устройств, а не отчёты о запуске PocketDrop.
 
-## Сборки v0.2.3
+## Сборки v0.2.4
 
 | ZIP в CI | SDK InkView | Загрузчик | Размер `.app` |
 |---|---|---|---|
-| `PocketDrop.zip` | 6.10 B288 | `/lib/ld-linux.so.3` | 125 868 байт |
-| `PocketDrop-armhf.zip` | 6.11 RK3566 | `/lib/ld-linux-armhf.so.3` | 109 904 байта |
+| `PocketDrop.zip` | 6.10 B288 | `/lib/ld-linux.so.3` | 122 812 байт |
+| `PocketDrop-armhf.zip` | 6.11 RK3566 | `/lib/ld-linux-armhf.so.3` | 106 784 байта |
 
-Обе сборки используют общие `src/`, `web/` и `VERSION`. По сравнению с [v0.2.2](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.2) загрузчики, библиотеки, версии символов glibc и импорты InkView те же. Добавились три функции из libc: `__fxstat64`, `malloc`, `strtol`.
+Обе сборки используют общие `src/`, `web/` и `VERSION`. По сравнению с [v0.2.3](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.3) загрузчики, библиотеки и импортируемые функции не изменились.
 
-`tools/logo.py` берёт геометрию логотипа из SVG в `web/index.html`. На стартовом экране её рисует `FillArea`. По запросу пользователя `src/launcher.c` создаёт два 8-битных BMP 100 × 100 в `applications/icons`, сохраняет исходный `view.json` и меняет только запись PocketDrop в `applications` и ссылку в `view.groups`. Установка, возврат к стандартному значку и совместимость с записью PB Community Market проверены на временном дереве файлов. Отображение значка в системном меню после перезагрузки ещё нужно проверить на ридере.
+`tools/logo.py` берёт геометрию логотипа из SVG в `web/index.html`. На стартовом экране её рисует `FillArea`. При первом запуске `src/launcher.c` создаёт два 8-битных BMP 100 × 100 в `applications/icons`, сохраняет исходный `view.json` в `view.json.pocketdrop.bak` и меняет только запись PocketDrop в `applications` и ссылку в группе `@General`. Наличие резервной копии защищает от повторной установки, в том числе после ручного сброса в v0.2.3. Уже настроенные ярлыки и значки PB Community Market сохраняются.
+
+На Era Lite (PB710) подтверждено отображение значка после перезагрузки с v0.2.3. Автоматическую установку в v0.2.4 и повторный запуск проверили в симуляторе InkView на копии меню этого ридера.
 
 Проверены [SDK на закреплённой ревизии](https://github.com/ssttevee/libinkview/tree/5206688e8e4f70304629304bddeca32e306f0967/sdk). У B288 6.5/6.7/6.8/6.10, B300 6.8/6.10 и RK3566 6.11 есть все 28 обязательных импортов InkView. `GetWiFiPowerStatus` необязателен. У 5.19 отсутствует `currentLang`. Наличие символов не гарантирует запуск. Для текущего ELF нужны в том числе `GLIBC_2.17` и инструкции выбранного CPU (`cortex_a7`).
 

@@ -4,7 +4,7 @@
 
 Отправляйте книги с телефона или компьютера на PocketBook через браузер. Страница отправки загружается прямо с ридера по домашней сети Wi-Fi. Интернет, аккаунт и облачные сервисы не нужны.
 
-**[Скачать PocketDrop v0.2.3 — выбрать модель](#скачать)** · [Описание релиза и SHA-256](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.3)
+**[Скачать PocketDrop v0.2.4 — выбрать модель](#скачать)** · [Описание релиза и SHA-256](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.4)
 
 ![PocketDrop на экране PocketBook Era и в браузере телефона: три книги сохранены](docs/images/pocketdrop-era.webp)
 
@@ -14,7 +14,7 @@
 
 Найдите код модели в **Настройки → Об устройстве** и скачайте один ZIP из своей строки. Например, для **InkPad X (PB1040)** и **InkPad One (PB1030)** нужны разные файлы.
 
-| Ваш PocketBook | Сборка v0.2.3 |
+| Ваш PocketBook | Сборка v0.2.4 |
 |---|---|
 | Era Lite (PB710), Era (PB700), Era Color (PB700K3) | [Основная · ZIP][standard] |
 | InkPad X (PB1040), InkPad Lite (PB970), InkPad 3 (PB740), InkPad 4 (PB743G) | [Основная · ZIP][standard] |
@@ -23,8 +23,8 @@
 | Touch Lux 5 (PB628), Touch HD 3 (PB632), Color (PB633) | [Основная · ZIP][standard] |
 | **InkPad One (PB1030), Verta (PB635), Verta Color (PB635K3), Q (PB5084)** | [Экспериментальная · armhf ZIP][armhf] |
 
-[standard]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.3/PocketDrop-v0.2.3.zip
-[armhf]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.3/PocketDrop-v0.2.3-armhf.zip
+[standard]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.4/PocketDrop-v0.2.4.zip
+[armhf]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.4/PocketDrop-v0.2.4-armhf.zip
 
 **Совместимость.** PocketDrop проверен на **Era Lite (PB710)**. Ожидаем, что основная сборка заработает и на других моделях из таблицы с [тем же ABI и совместимой прошивкой](docs/build-plan.md#firmware). Сборка `armhf` для RK3566 пока экспериментальная.
 
@@ -32,15 +32,15 @@
 
 ## Установка
 
-Распакуйте ZIP, подключите ридер к компьютеру по USB и скопируйте `PocketDrop.app` в папку `applications` во внутренней памяти. При обновлении замените старый файл. Безопасно извлеките ридер.
+1. Распакуйте ZIP на компьютере.
+2. Подключите ридер по USB и скопируйте `PocketDrop.app` в папку `applications` во внутренней памяти. При обновлении замените старый файл.
+3. Безопасно извлеките ридер, отключите кабель и откройте **Приложения → PocketDrop**.
+
+При [первом запуске](docs/images/reader-icon.png) PocketDrop сам добавит значок в **Приложения → Общие**. Книги можно отправлять сразу. Книга со стрелкой появится в меню после перезагрузки ридера: полностью выключите его и снова включите.
+
+Если значок уже настроен вручную или через PB Community Market, PocketDrop сохранит его. На прошивках без совместимого меню останется стандартный значок.
 
 Номер установленной версии виден рядом с названием **PocketDrop** на ридере и в браузере.
-
-### Значок в меню «Приложения»
-
-По желанию нажмите на **книгу со стрелкой** на стартовом экране PocketDrop, выберите [**Установить значок**](docs/images/reader-icon.png) и перезагрузите ридер. Чтобы вернуть обычный значок, снова нажмите на книгу, выберите **Вернуть стандартный** и перезагрузите ридер.
-
-При первом изменении PocketDrop сохраняет копию меню в `system/config/desktop/view.json.pocketdrop.bak`. Если значок уже настроен через PB Community Market или вручную, PocketDrop оставит его как есть. На прошивках без совместимого `view.json` можно пользоваться стандартным значком.
 
 ## Как отправить книги
 
@@ -103,8 +103,10 @@ make -B device ZIG=build/compiler/ziglang/zig
 
 Для разработки: `make test` компилирует тот же сервер на Mac и проверяет его на `127.0.0.1` с временной папкой. `make test-fat` принудительно включает алгоритм записи для старой VFAT без `RENAME_NOREPLACE`. `node tests/browser.cjs` запускает проверки с Playwright, Chromium и WebKit (пути к браузерам можно указать в `CHROMIUM` и `WEBKIT`). Установка Playwright при необходимости: `npm install --no-save playwright`, `npx playwright install chromium webkit`.
 
-`make test-menu` проверяет установку и снятие значка на временной копии структуры папок ридера. Эти проверки также входят в `make test`.
+`make test-menu` проверяет автоматическую установку значка, повторный запуск и сохранность пользовательского меню на временной копии структуры папок ридера. Эти проверки также входят в `make test`.
 
 ## Удаление
 
-Если меняли значок в PocketDrop, сначала верните стандартный. Удалите `applications/PocketDrop.app`. Чтобы сбросить выбор языка на ридере, удалите `system/config/PocketDrop.lang`. Книги останутся в `Books/Inbox`.
+Удалите `applications/PocketDrop.app`. Чтобы сбросить выбор языка на ридере, удалите `system/config/PocketDrop.lang`. Книги останутся в `Books/Inbox`.
+
+Если в меню остался ярлык, удалите запись `U_pocketdrop` из `applications` и её имя из списка `apps` в `system/config/desktop/view.json`, затем перезагрузите ридер. Перед установкой значка PocketDrop сохраняет исходное меню в `view.json.pocketdrop.bak` рядом с этим файлом. Восстанавливайте меню целиком только если с тех пор оно не менялось.

@@ -1,6 +1,7 @@
 CC ?= cc
 PYTHON ?= python3
 ZIG ?= zig
+APP_VERSION := $(shell cat VERSION)
 BUILD := build
 DEPS := $(BUILD)/deps
 SRC := src/server.c src/books.c $(DEPS)/picohttpparser.c
@@ -21,13 +22,13 @@ deps:
 	$(PYTHON) tools/deps.py $(DEPS)
 $(SDK) $(QR) $(DEPS)/picohttpparser.c $(DEPS)/picohttpparser.h $(filter $(DEPS)/%,$(DEVICE_HEADERS)): | deps
 
-$(BUILD)/page.h: web/index.html tools/embed.py $(QR) $(DEPS)/picohttpparser.c
+$(BUILD)/page.h: web/index.html VERSION tools/embed.py $(QR) $(DEPS)/picohttpparser.c
 	@mkdir -p $(@D)
-	$(PYTHON) tools/embed.py $< $@ $(QR) $(DEPS)/picohttpparser.c
+	$(PYTHON) tools/embed.py $< $@ '$(APP_VERSION)' $(QR) $(DEPS)/picohttpparser.c
 
 $(APP): $(SRC) $(HEADERS) src/reader.c $(QR) $(SDK) $(DEVICE_HEADERS) Makefile
 	$(ZIG) cc -target arm-linux-gnueabi.2.23 -mcpu=cortex_a7 -Os -s $(FLAGS) \
-		-Itools/shim $(SRC) src/reader.c $(QR) $(SDK) -o $@
+		-DPOCKETDROP_VERSION='"$(APP_VERSION)"' -Itools/shim $(SRC) src/reader.c $(QR) $(SDK) -o $@
 
 $(BUILD)/pocketdrop: $(SRC) $(HEADERS) tests/host.c Makefile
 	$(CC) $(FLAGS) $(CFLAGS) $(SRC) tests/host.c -o $@

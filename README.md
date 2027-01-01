@@ -4,7 +4,7 @@
 
 Отправляйте книги с телефона или компьютера на PocketBook через браузер. Страница отправки загружается прямо с ридера по домашней сети Wi-Fi. Интернет, аккаунт и облачные сервисы не нужны.
 
-**[Скачать PocketDrop v0.2.0 для ридера (ZIP)](https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.0/PocketDrop-v0.2.0.zip)** · [Описание релиза и SHA-256](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.0)
+**[Скачать PocketDrop v0.2.1 для ридера (ZIP)](https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.1/PocketDrop-v0.2.1.zip)** · [Описание релиза и SHA-256](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.1)
 
 ![PocketDrop на экране PocketBook Era и в браузере телефона: три книги сохранены](docs/images/pocketdrop-era.webp)
 
@@ -15,6 +15,8 @@
 ## Установка
 
 Распакуйте ZIP, подключите ридер к компьютеру по USB и скопируйте `PocketDrop.app` в папку `applications` во внутренней памяти. При обновлении замените старый файл. Безопасно извлеките ридер.
+
+Номер установленной версии виден рядом с названием **PocketDrop** на ридере и в браузере.
 
 ## Как отправить книги
 
@@ -62,13 +64,15 @@ docker build -o build/dist .
 
 Docker запустит оба набора тестов передачи и соберёт `build/dist/PocketDrop.zip` с `PocketDrop.app` и `LICENSE`. [GitHub Actions](https://github.com/LikiPiki/PocketDrop/actions/workflows/build.yml) выполняет ту же команду для pull request, при пуше в `main` и по кнопке **Run workflow**. ZIP доступен в разделе **Artifacts** успешной сборки.
 
+Оба интерфейса получают номер из файла [`VERSION`](VERSION) при сборке. Перед выпуском укажите в нём тег релиза в формате `vX.Y.Z`.
+
 ### На Mac без Docker
 
 Понадобятся Python 3, make и Zig 0.14.1. При первой сборке `tools/deps.py` скачивает по фиксированным ревизиям и сверяет SHA-256 исходников [picohttpparser](https://github.com/h2o/picohttpparser), [qrcodegen](https://github.com/nayuki/QR-Code-generator) и [интерфейса SDK InkView 6.10 B288](https://github.com/ssttevee/libinkview). Тексты MIT-лицензий встроены в страницу. `libinkview.so` при запуске предоставляет прошивка.
 
 ```sh
 python3 -m pip install --target build/compiler ziglang==0.14.1
-make device ZIG=build/compiler/ziglang/zig
+make -B device ZIG=build/compiler/ziglang/zig
 ```
 
 Готовый файл — `build/PocketDrop.app`.

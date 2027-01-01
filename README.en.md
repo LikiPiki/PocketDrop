@@ -4,7 +4,7 @@
 
 Send books from your phone or computer to your PocketBook over Wi-Fi using a web browser. The reader hosts the upload page, so you don’t need an internet connection, an account or a cloud service.
 
-**[Download PocketDrop v0.2.0 (ZIP)](https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.0/PocketDrop-v0.2.0.zip)** · [Release notes and SHA-256 checksums](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.0)
+**[Download PocketDrop v0.2.1 (ZIP)](https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.1/PocketDrop-v0.2.1.zip)** · [Release notes and SHA-256 checksums](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.1)
 
 ![PocketDrop on a PocketBook Era and in a phone browser, both showing three books saved](docs/images/pocketdrop-era-en.webp)
 
@@ -17,6 +17,8 @@ Send books from your phone or computer to your PocketBook over Wi-Fi using a web
 1. Download the ZIP above and extract it on your computer.
 2. Connect the reader by USB and open its internal storage. Copy `PocketDrop.app` into the `applications` folder, replacing the old file if you’re updating.
 3. Safely eject the reader and disconnect the cable.
+
+The installed version appears next to **PocketDrop** on the reader and in the browser.
 
 To uninstall, delete `applications/PocketDrop.app`. To reset the reader’s language preference, delete `system/config/PocketDrop.lang`. Your books stay in `Books/Inbox`.
 
@@ -68,13 +70,15 @@ docker build -o build/dist .
 
 Docker runs both transfer test suites and produces `build/dist/PocketDrop.zip` containing `PocketDrop.app` and `LICENSE`. [GitHub Actions](https://github.com/LikiPiki/PocketDrop/actions/workflows/build.yml) runs the same command on pull requests, pushes to `main` and manual runs (**Run workflow**). Download the ZIP from **Artifacts** on a successful run.
 
+Both interfaces use the version from [`VERSION`](VERSION) at build time. Before a release, set it to the release tag in `vX.Y.Z` format.
+
 ### On macOS without Docker
 
 Use Python 3, `make` and Zig 0.14.1. Run these commands from the repository root:
 
 ```sh
 python3 -m pip install --target build/compiler ziglang==0.14.1
-make device ZIG=build/compiler/ziglang/zig
+make -B device ZIG=build/compiler/ziglang/zig
 ```
 
 Install the resulting `build/PocketDrop.app` as described above. The first build needs internet access: `tools/deps.py` downloads pinned versions of [picohttpparser](https://github.com/h2o/picohttpparser), [qrcodegen](https://github.com/nayuki/QR-Code-generator) and the [InkView 6.10 B288 SDK interface](https://github.com/ssttevee/libinkview) and verifies their SHA-256 checksums. The firmware provides `libinkview.so` at runtime.

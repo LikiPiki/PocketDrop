@@ -36,6 +36,8 @@ async function exercise(engine, mobile, executablePath) {
         page.on('pageerror', e => errors.push(e.message));
         page.on('request', r => { if (!r.url().startsWith(url.origin + '/')) errors.push(r.url()); });
         await page.goto(mobile ? url.href : url.origin);
+        const version = (await fs.readFile('VERSION', 'utf8')).trim();
+        assert.ok(await page.getByText(version, {exact:true}).isVisible());
         const language = async lang => {
             await page.click(`#languages button[lang=${lang}]`);
             assert.equal(await page.getAttribute('html', 'lang'), lang);

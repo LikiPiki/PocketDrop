@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends make gcc libc6-
     && rm -rf /var/lib/apt/lists/* \
     && python -m pip install --no-cache-dir --only-binary=:all: ziglang==0.14.1
 
-COPY Makefile LICENSE ./
+COPY Makefile LICENSE VERSION ./
 COPY tools/ tools/
 RUN make deps
 COPY src/ src/

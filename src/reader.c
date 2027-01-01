@@ -252,7 +252,7 @@ static void redraw(void) {
     pressed = NONE_PRESSED;
     layout();
     ClearScreen();
-    text_in((Rect){w / 10, y(18), w / 2, y(70)}, bold, "PocketDrop", BLACK, ALIGN_LEFT);
+    text_in((Rect){w / 10, y(18), w / 2, y(70)}, bold, "PocketDrop " POCKETDROP_VERSION, BLACK, ALIGN_LEFT);
     draw_button(RU_PRESSED, false);
     draw_button(EN_PRESSED, false);
     if (off_failed) {

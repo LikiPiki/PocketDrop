@@ -13,6 +13,7 @@ main{width:min(640px,92%);margin:0 auto;padding:clamp(20px,5vh,60px) 0}
 header,.row,.summary{display:flex;align-items:center;gap:12px}
 header{justify-content:space-between;margin-bottom:clamp(32px,7vh,72px);font-size:21px;font-weight:750;letter-spacing:-.7px}
 .brand{display:flex;align-items:center;gap:10px}
+.brand small{font-size:13px;font-weight:500;letter-spacing:normal;color:var(--muted)}
 .languages{position:relative;display:flex;padding:3px;border:1px solid var(--line);border-radius:24px;background:#fffefa}
 .languages::before{content:"";position:absolute;inset:3px auto 3px 3px;width:46px;background:var(--accent);border-radius:24px}
 html[lang=en] .languages::before{transform:translateX(100%)}
@@ -70,7 +71,7 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;font-si
 @keyframes appear{from{opacity:0;transform:translateY(6px)}}
 @keyframes saved{50%{transform:scale(1.09)}}
 @media(pointer:coarse){.desktop{display:none}}
-@media(max-width:370px){.badge{display:none}.brand{gap:6px;font-size:19px}}
+@media(max-width:370px){.badge{display:none}.brand{gap:6px;font-size:19px;line-height:1.15}.brand small{display:block}}
 </style>
 </head>
 <body>
@@ -81,7 +82,8 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;font-si
         <path d="M3 9Q3 4 8 4L31 1V33L8 37Q3 38 3 33Z" fill="#125648"/>
         <path d="M30 29L8 32Q4 33 7 35L30 32Z" fill="#fffefa"/>
         <path d="M12 4L20 3V19L16 16L12 20Z" fill="#f5895e"/>
-      </svg>PocketDrop
+      </svg>
+      <span>PocketDrop <small>@VERSION@</small></span>
     </span>
     <div class="languages" role="group" id="languages" aria-label="Язык">
       <button type="button" lang="ru" aria-label="Русский" aria-pressed="true">RU</button>

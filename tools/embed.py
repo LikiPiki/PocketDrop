@@ -6,9 +6,11 @@ version = sys.argv[3]
 if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", version):
     raise SystemExit("Expected vMAJOR.MINOR.PATCH in VERSION")
 page = Path(sys.argv[1]).read_bytes().replace(b"@VERSION@", version.encode("ascii"))
-# Keep both libraries' MIT notices inside the single-file distribution.
+# Keep the libraries' MIT notices inside the single-file distribution.
 for library in sys.argv[4:]:
-    notice = Path(library).read_bytes().split(b"*/", 1)[0].strip()[2:]
+    notice = Path(library).read_bytes()
+    if notice.startswith(b"/*"):
+        notice = notice[2:].split(b"*/", 1)[0].strip()
     page += b"\n<!-- " + notice + b" -->\n"
 with Path(sys.argv[2]).open("w") as out:
     out.write("static const char page[] = {\n")

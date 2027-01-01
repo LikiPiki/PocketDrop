@@ -4,7 +4,7 @@
 
 Send books from your phone or computer to your PocketBook over Wi-Fi using a web browser. The reader hosts the upload page, so you don’t need an internet connection, an account or a cloud service.
 
-**[Download PocketDrop v0.2.2 — choose your model](#download)** · [Release notes and SHA-256 checksums](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.2)
+**[Download PocketDrop v0.2.3 — choose your model](#download)** · [Release notes and SHA-256 checksums](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.3)
 
 ![PocketDrop on a PocketBook Era and in a phone browser, both showing three books saved](docs/images/pocketdrop-era-en.webp)
 
@@ -14,7 +14,7 @@ Send books from your phone or computer to your PocketBook over Wi-Fi using a web
 
 Find your model code under **Settings → About Device** and download one ZIP from the matching row. For example, **InkPad X (PB1040)** and **InkPad One (PB1030)** need different files.
 
-| Your PocketBook | v0.2.2 build |
+| Your PocketBook | v0.2.3 build |
 |---|---|
 | Era Lite (PB710), Era (PB700), Era Color (PB700K3) | [Standard · ZIP][standard] |
 | InkPad X (PB1040), InkPad Lite (PB970), InkPad 3 (PB740), InkPad 4 (PB743G) | [Standard · ZIP][standard] |
@@ -23,8 +23,8 @@ Find your model code under **Settings → About Device** and download one ZIP fr
 | Touch Lux 5 (PB628), Touch HD 3 (PB632), Color (PB633) | [Standard · ZIP][standard] |
 | **InkPad One (PB1030), Verta (PB635), Verta Color (PB635K3), Q (PB5084)** | [Experimental · armhf ZIP][armhf] |
 
-[standard]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.2/PocketDrop-v0.2.2.zip
-[armhf]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.2/PocketDrop-v0.2.2-armhf.zip
+[standard]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.3/PocketDrop-v0.2.3.zip
+[armhf]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.3/PocketDrop-v0.2.3-armhf.zip
 
 **Compatibility.** PocketDrop has been tested on the **Era Lite (PB710)**. We expect the standard build to work on the other listed models with [the same ABI and compatible firmware](docs/build-plan.md#firmware). The `armhf` build for RK3566 is experimental.
 
@@ -38,7 +38,13 @@ These builds don’t run on **InkPad X Pro (PB1040D)** or other Android readers.
 
 The installed version appears next to **PocketDrop** on the reader and in the browser.
 
-To uninstall, delete `applications/PocketDrop.app`. To reset the reader’s language preference, delete `system/config/PocketDrop.lang`. Your books stay in `Books/Inbox`.
+### Applications menu icon
+
+To use the PocketDrop logo, tap the **book with the arrow** on the welcome screen, choose [**Set icon**](docs/images/reader-icon-en.png) and restart your reader. To switch back, tap the book again, choose **Restore default** and restart.
+
+PocketDrop backs up the original menu to `system/config/desktop/view.json.pocketdrop.bak` before the first change. It respects icons set by PB Community Market or by hand. You can keep using the default icon on firmware without a compatible `view.json`.
+
+To uninstall, restore the default icon if you set one in PocketDrop, then delete `applications/PocketDrop.app`. To reset the reader’s language preference, delete `system/config/PocketDrop.lang`. Your books stay in `Books/Inbox`.
 
 ## Send books
 
@@ -54,7 +60,7 @@ To uninstall, delete `applications/PocketDrop.app`. To reset the reader’s lang
 6. Tap **Exit** on the reader. PocketDrop requests a library refresh if it saved any books. Find them in **Library → Folders → Books → Inbox** in internal storage. Covers may take a little longer to appear.
 
 <p align="center">
-  <a href="docs/images/reader-start-en.png"><img src="docs/images/reader-start-en.png" width="28%" alt="Reader welcome screen in the simulator showing a bookmarked book and the Start receiving button"></a>
+  <a href="docs/images/reader-start-en.png"><img src="docs/images/reader-start-en.png" width="28%" alt="Reader welcome screen in the simulator showing a book with an arrow and the Start receiving button"></a>
   <a href="docs/images/phone-pin-en.png"><img src="docs/images/phone-pin-en.png" width="24%" alt="Entering the six-digit access code in a phone browser"></a>
   <a href="docs/images/desktop-en.png"><img src="docs/images/desktop-en.png" width="44%" alt="Desktop upload page with the Choose books button and drag-and-drop area"></a>
 </p>
@@ -99,9 +105,9 @@ python3 -m pip install --target build/compiler ziglang==0.14.1
 make -B device ZIG=build/compiler/ziglang/zig
 ```
 
-The standard build is `build/PocketDrop.app` and the experimental build is `build/armhf/PocketDrop.app`. The first build needs internet access: `tools/deps.py` downloads pinned versions of [picohttpparser](https://github.com/h2o/picohttpparser), [qrcodegen](https://github.com/nayuki/QR-Code-generator) and the [InkView 6.10 B288 and 6.11 RK3566 SDK interfaces](https://github.com/ssttevee/libinkview) and verifies their SHA-256 checksums. The firmware provides `libinkview.so` at runtime.
+The standard build is `build/PocketDrop.app` and the experimental build is `build/armhf/PocketDrop.app`. The first build needs internet access: `tools/deps.py` downloads pinned versions of [picohttpparser](https://github.com/h2o/picohttpparser), [qrcodegen](https://github.com/nayuki/QR-Code-generator), [json.c](https://github.com/tidwall/json.c) and the [InkView 6.10 B288 and 6.11 RK3566 SDK interfaces](https://github.com/ssttevee/libinkview) and verifies their SHA-256 checksums. The firmware provides `libinkview.so` at runtime.
 
-With a local C compiler, run `make test` to build and test the server on `127.0.0.1` using temporary storage. Run `make test-fat` to exercise the save fallback for older VFAT filesystems without `RENAME_NOREPLACE`.
+With a local C compiler, run `make test` to test the server on `127.0.0.1` and the menu installer on temporary storage. Run `make test-menu` for the icon tests alone or `make test-fat` to exercise the save fallback for older VFAT filesystems without `RENAME_NOREPLACE`.
 
 For browser checks, install Node.js and run:
 

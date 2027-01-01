@@ -1,6 +1,8 @@
 #include <inkview.h>
 
 #include "books.h"
+#include "launcher.h"
+#include "logo.h"
 #include "qrcodegen.h"
 #include "server.h"
 
@@ -13,7 +15,7 @@
 #include <strings.h>
 #include <sys/wait.h>
 
-typedef enum { NONE_PRESSED, MAIN_PRESSED, CLOSE_PRESSED, RU_PRESSED, EN_PRESSED } Button;
+typedef enum { NONE_PRESSED, MAIN_PRESSED, CLOSE_PRESSED, BOOK_PRESSED, RU_PRESSED, EN_PRESSED } Button;
 typedef struct { int x, y, width, height; } Rect;
 
 static Drop *server;
@@ -22,7 +24,9 @@ static char address[INET_ADDRSTRLEN];
 static int w, h, ticks;
 static bool closing, off_failed, english;
 static Button pressed;
-static enum { WELCOME, NO_ADDRESS, START_FAILED, STOPPED, LOST_WIFI } notice;
+static MenuAction menu_action;
+static enum { WELCOME, NO_ADDRESS, START_FAILED, STOPPED, LOST_WIFI,
+              MENU_CHANGED, MENU_IN_USE, MENU_FAILED } notice;
 static ifont *title, *body, *small, *bold;
 
 /* Exported by InkView since 5.8, but first declared in the 6.11 header. */
@@ -163,6 +167,10 @@ static void label(ifont *font, int top, int height, const char *text, int color)
 static Rect bounds(Button button) {
     if (button == MAIN_PRESSED) return (Rect){w / 10, y(810), w * 8 / 10, y(95)};
     if (button == CLOSE_PRESSED) return (Rect){w / 10, y(915), w * 8 / 10, y(75)};
+    if (button == BOOK_PRESSED) {
+        int side = (w < h ? w : h) * 2 / 9;
+        return (Rect){(w - side) / 2, y(253) - side / 2, side, side};
+    }
     int width = (w < h ? w : h) / 9;
     int x = w - w / 10 - (button == RU_PRESSED ? 2 : 1) * width;
     return (Rect){x, y(24), width, y(58)};
@@ -170,6 +178,7 @@ static Rect bounds(Button button) {
 
 static Button button_at(int x, int py) {
     for (Button b = MAIN_PRESSED; b <= EN_PRESSED; ++b) {
+        if (b == BOOK_PRESSED && (server || off_failed || menu_action != MENU_CHECK)) continue;
         if ((b == CLOSE_PRESSED && server) || (b == RU_PRESSED && !english) ||
             (b == EN_PRESSED && english)) continue;
         Rect r = bounds(b);
@@ -180,11 +189,24 @@ static Button button_at(int x, int py) {
 
 static void draw_button(Button b, bool down) {
     Rect r = bounds(b);
+    if (b == BOOK_PRESSED) {
+        FillArea(r.x, r.y, r.width, r.height, down ? BLACK : WHITE);
+        /* Round edges rather than widths so neighbouring pixels stay joined. */
+        for (size_t i = 0; i < sizeof logo / sizeof *logo; i++) {
+            LogoRect block = logo[i];
+            int x = (block.x0 * r.width + 50) / 100, y0 = (block.y0 * r.height + 50) / 100;
+            int x1 = (block.x1 * r.width + 50) / 100, y1 = (block.y1 * r.height + 50) / 100;
+            FillArea(r.x + x, r.y + y0, x1 - x, y1 - y0, down ? WHITE : BLACK);
+        }
+        return;
+    }
     bool dark = b == MAIN_PRESSED || (b == RU_PRESSED && !english) || (b == EN_PRESSED && english);
     if (down) dark = !dark;
     const char *text;
     if (b == RU_PRESSED || b == EN_PRESSED) text = b == RU_PRESSED ? "RU" : "EN";
-    else if (b == CLOSE_PRESSED) text = tr("Закрыть", "Close");
+    else if (b == CLOSE_PRESSED) text = menu_action ? tr("Назад", "Back") : tr("Закрыть", "Close");
+    else if (menu_action == MENU_INSTALL) text = tr("Установить значок", "Set icon");
+    else if (menu_action == MENU_REMOVE) text = tr("Вернуть стандартный", "Restore default");
     else if (off_failed) text = tr("Повторить", "Retry");
     else text = server ? tr("Выйти", "Exit") : tr("Начать приём", "Start receiving");
     int border = b == CLOSE_PRESSED ? 0 : (w < h ? w : h) / 400 + 1;
@@ -232,40 +254,18 @@ static void status_line(void) {
     label(body, 712, 80, text, BLACK);
 }
 
-/* Rounded corners sampled at pixel centres, in half-pixel units. */
-static int corner_inset(int x, int radius) {
-    if (x >= radius) return 0;
-    int dx = 2 * (radius - x) - 1;
-    int dy = 2 * radius - 1;
-    while (dx * dx + dy * dy > 4 * radius * radius) dy -= 2;
-    return radius - (dy + 1) / 2;
-}
-
-/* Monochrome version of the browser's 28 × 36 book, drawn one column at a time. */
-static void draw_book(void) {
-    int u = ((w < h ? w : h) + 90) / 180;
-    int left = w / 2 - 14 * u, top = y(253) - 18 * u;
-    for (int x = 0; x < 28 * u; ++x) {
-        int right = 28 * u - 1 - x;
-        int cover = top + (right + 3) / 7; /* Rise four units across the cover. */
-        int tip = corner_inset(right, u);
-        int upper = cover + corner_inset(x, 4 * u) + tip;
-        int lower = cover + 32 * u - corner_inset(x, 7 * u / 2) - tip;
-        FillArea(left + x, upper, 1, lower - upper, BLACK);
-
-        if (x >= 2 * u) {
-            int pages = corner_inset(x - 2 * u, 3 * u / 2) - tip;
-            FillArea(left + x, cover + 27 * u + pages, 1, 3 * u - 2 * pages, WHITE);
-        }
-        if (x >= 9 * u && x < 17 * u) {
-            int notch = 3 * abs(2 * x + 1 - 26 * u) / 8;
-            FillArea(left + x, cover + u, 1, 12 * u + notch, WHITE);
-        }
-    }
-}
-
 static void welcome(void) {
-    draw_book();
+    draw_button(BOOK_PRESSED, false);
+    if (menu_action != MENU_CHECK) {
+        label(title, 395, 80, tr("Значок в меню", "App icon"), BLACK);
+        bool add = menu_action == MENU_INSTALL;
+        label(body, 500, 60, add ? tr("Показать эту книгу в меню", "Show this book in the") :
+                                    tr("Вернуть стандартный значок", "Restore the default icon"), BLACK);
+        label(body, 550, 60, add ? tr("«Приложения»?", "Applications menu?") :
+                                    tr("для PocketDrop?", "for PocketDrop?"), BLACK);
+        label(small, 645, 100, tr("Затем перезагрузите ридер", "Restart the reader afterwards"), BLACK);
+        return;
+    }
     label(title, 395, 80, tr("Книги по Wi-Fi", "Books over Wi-Fi"), BLACK);
     label(body, 500, 60, tr("Подключите ридер и телефон или компьютер", "Connect your reader and phone or computer"), BLACK);
     label(body, 550, 60, tr("к одной сети Wi-Fi.", "to the same Wi-Fi network."), BLACK);
@@ -274,6 +274,9 @@ static void welcome(void) {
     if (notice == START_FAILED) hint = tr("Не удалось начать приём. Проверьте сеть и память.", "Can’t start receiving. Check Wi-Fi and storage.");
     if (notice == STOPPED) hint = tr("Приём завершён. Начните новый сеанс.", "Session ended. Start a new one.");
     if (notice == LOST_WIFI) hint = tr("Связь потеряна. Проверьте Wi-Fi.", "Connection lost. Check Wi-Fi.");
+    if (notice == MENU_CHANGED) hint = tr("Значок изменится после перезагрузки ридера", "Restart the reader to see the new icon");
+    if (notice == MENU_IN_USE) hint = tr("Значок уже настроен вне PocketDrop", "The icon is managed outside PocketDrop");
+    if (notice == MENU_FAILED) hint = tr("Не удалось изменить значок в меню", "Could not change the app icon");
     label(small, 645, 100, hint, BLACK);
 }
 
@@ -370,6 +373,13 @@ static void tick(void) {
 }
 
 static void activate(void) {
+    if (menu_action != MENU_CHECK) {
+        MenuIcon icon = menu_icon(FLASHDIR, menu_action);
+        notice = icon == MENU_ERROR ? MENU_FAILED : icon == MENU_MANAGED ? MENU_IN_USE : MENU_CHANGED;
+        menu_action = MENU_CHECK;
+        redraw();
+        return;
+    }
     if (server || off_failed) { finish(true); return; }
     if (!wifi_address(address)) {
         notice = NO_ADDRESS;
@@ -383,6 +393,12 @@ static void activate(void) {
         keep_awake();
         SetHardTimer("PocketDrop", tick, 500);
     }
+    redraw();
+}
+
+static void back(void) {
+    if (menu_action == MENU_CHECK) { finish(false); return; }
+    menu_action = MENU_CHECK;
     redraw();
 }
 
@@ -422,7 +438,14 @@ static int handle(int type, int a, int b) {
         Button action = pressed;
         pressed = NONE_PRESSED;
         if (action == MAIN_PRESSED) activate();
-        else if (action == CLOSE_PRESSED) finish(false);
+        else if (action == CLOSE_PRESSED) back();
+        else if (action == BOOK_PRESSED) {
+            MenuIcon icon = menu_icon(FLASHDIR, MENU_CHECK);
+            if (icon == MENU_DEFAULT) menu_action = MENU_INSTALL;
+            else if (icon == MENU_BOOK) menu_action = MENU_REMOVE;
+            else notice = icon == MENU_MANAGED ? MENU_IN_USE : MENU_FAILED;
+            redraw();
+        }
         else {
             set_language(action == EN_PRESSED);
             redraw();
@@ -431,7 +454,7 @@ static int handle(int type, int a, int b) {
     }
     case EVT_KEYPRESS:
         if (a == IV_KEY_OK) { activate(); return 1; }
-        if (a == IV_KEY_BACK) { finish(false); return 1; }
+        if (a == IV_KEY_BACK) { back(); return 1; }
         if (a == IV_KEY_HOME) finish(false);
         if (a == IV_KEY_POWER) stop();
         return 0;

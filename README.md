@@ -4,7 +4,7 @@
 
 Отправляйте книги с телефона или компьютера на PocketBook через браузер. Страница отправки загружается прямо с ридера по домашней сети Wi-Fi. Интернет, аккаунт и облачные сервисы не нужны.
 
-**[Скачать PocketDrop v0.2.2 — выбрать модель](#скачать)** · [Описание релиза и SHA-256](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.2)
+**[Скачать PocketDrop v0.2.3 — выбрать модель](#скачать)** · [Описание релиза и SHA-256](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.3)
 
 ![PocketDrop на экране PocketBook Era и в браузере телефона: три книги сохранены](docs/images/pocketdrop-era.webp)
 
@@ -14,7 +14,7 @@
 
 Найдите код модели в **Настройки → Об устройстве** и скачайте один ZIP из своей строки. Например, для **InkPad X (PB1040)** и **InkPad One (PB1030)** нужны разные файлы.
 
-| Ваш PocketBook | Сборка v0.2.2 |
+| Ваш PocketBook | Сборка v0.2.3 |
 |---|---|
 | Era Lite (PB710), Era (PB700), Era Color (PB700K3) | [Основная · ZIP][standard] |
 | InkPad X (PB1040), InkPad Lite (PB970), InkPad 3 (PB740), InkPad 4 (PB743G) | [Основная · ZIP][standard] |
@@ -23,8 +23,8 @@
 | Touch Lux 5 (PB628), Touch HD 3 (PB632), Color (PB633) | [Основная · ZIP][standard] |
 | **InkPad One (PB1030), Verta (PB635), Verta Color (PB635K3), Q (PB5084)** | [Экспериментальная · armhf ZIP][armhf] |
 
-[standard]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.2/PocketDrop-v0.2.2.zip
-[armhf]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.2/PocketDrop-v0.2.2-armhf.zip
+[standard]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.3/PocketDrop-v0.2.3.zip
+[armhf]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.3/PocketDrop-v0.2.3-armhf.zip
 
 **Совместимость.** PocketDrop проверен на **Era Lite (PB710)**. Ожидаем, что основная сборка заработает и на других моделях из таблицы с [тем же ABI и совместимой прошивкой](docs/build-plan.md#firmware). Сборка `armhf` для RK3566 пока экспериментальная.
 
@@ -35,6 +35,12 @@
 Распакуйте ZIP, подключите ридер к компьютеру по USB и скопируйте `PocketDrop.app` в папку `applications` во внутренней памяти. При обновлении замените старый файл. Безопасно извлеките ридер.
 
 Номер установленной версии виден рядом с названием **PocketDrop** на ридере и в браузере.
+
+### Значок в меню «Приложения»
+
+По желанию нажмите на **книгу со стрелкой** на стартовом экране PocketDrop, выберите [**Установить значок**](docs/images/reader-icon.png) и перезагрузите ридер. Чтобы вернуть обычный значок, снова нажмите на книгу, выберите **Вернуть стандартный** и перезагрузите ридер.
+
+При первом изменении PocketDrop сохраняет копию меню в `system/config/desktop/view.json.pocketdrop.bak`. Если значок уже настроен через PB Community Market или вручную, PocketDrop оставит его как есть. На прошивках без совместимого `view.json` можно пользоваться стандартным значком.
 
 ## Как отправить книги
 
@@ -47,7 +53,7 @@
 5. Нажмите **Выйти** на ридере. PocketDrop остановит приём, запросит обновление библиотеки и выключит Wi-Fi.
 
 <p align="center">
-  <a href="docs/images/reader-start.png"><img src="docs/images/reader-start.png" width="28%" alt="Стартовый экран ридера в симуляторе: книга с закладкой и кнопка «Начать приём»"></a>
+  <a href="docs/images/reader-start.png"><img src="docs/images/reader-start.png" width="28%" alt="Стартовый экран ридера в симуляторе: книга со стрелкой и кнопка «Начать приём»"></a>
   <a href="docs/images/phone-pin.png"><img src="docs/images/phone-pin.png" width="24%" alt="Ввод шестизначного кода в браузере телефона"></a>
   <a href="docs/images/desktop.png"><img src="docs/images/desktop.png" width="44%" alt="Страница на компьютере с кнопкой «Выбрать книги» и областью для перетаскивания файлов"></a>
 </p>
@@ -86,7 +92,7 @@ Docker запустит оба набора тестов передачи, пр�
 
 ### На Mac без Docker
 
-Понадобятся Python 3, make и Zig 0.14.1. При первой сборке `tools/deps.py` скачивает по фиксированным ревизиям и сверяет SHA-256 исходников [picohttpparser](https://github.com/h2o/picohttpparser), [qrcodegen](https://github.com/nayuki/QR-Code-generator) и [интерфейсов SDK InkView 6.10 B288 и 6.11 RK3566](https://github.com/ssttevee/libinkview). Тексты MIT-лицензий встроены в страницу. `libinkview.so` при запуске предоставляет прошивка.
+Понадобятся Python 3, make и Zig 0.14.1. При первой сборке `tools/deps.py` скачивает по фиксированным ревизиям и сверяет SHA-256 исходников [picohttpparser](https://github.com/h2o/picohttpparser), [qrcodegen](https://github.com/nayuki/QR-Code-generator), [json.c](https://github.com/tidwall/json.c) и [интерфейсов SDK InkView 6.10 B288 и 6.11 RK3566](https://github.com/ssttevee/libinkview). Тексты MIT-лицензий встроены в страницу. `libinkview.so` при запуске предоставляет прошивка.
 
 ```sh
 python3 -m pip install --target build/compiler ziglang==0.14.1
@@ -97,4 +103,8 @@ make -B device ZIG=build/compiler/ziglang/zig
 
 Для разработки: `make test` компилирует тот же сервер на Mac и проверяет его на `127.0.0.1` с временной папкой. `make test-fat` принудительно включает алгоритм записи для старой VFAT без `RENAME_NOREPLACE`. `node tests/browser.cjs` запускает проверки с Playwright, Chromium и WebKit (пути к браузерам можно указать в `CHROMIUM` и `WEBKIT`). Установка Playwright при необходимости: `npm install --no-save playwright`, `npx playwright install chromium webkit`.
 
-Для удаления приложения достаточно удалить `applications/PocketDrop.app`. Чтобы сбросить выбор языка на ридере, удалите `system/config/PocketDrop.lang`. Книги останутся в `Books/Inbox`.
+`make test-menu` проверяет установку и снятие значка на временной копии структуры папок ридера. Эти проверки также входят в `make test`.
+
+## Удаление
+
+Если меняли значок в PocketDrop, сначала верните стандартный. Удалите `applications/PocketDrop.app`. Чтобы сбросить выбор языка на ридере, удалите `system/config/PocketDrop.lang`. Книги останутся в `Books/Inbox`.

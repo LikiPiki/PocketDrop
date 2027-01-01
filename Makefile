@@ -8,27 +8,38 @@ SRC := src/server.c src/books.c $(DEPS)/picohttpparser.c
 HEADERS := src/server.h src/books.h $(BUILD)/page.h $(DEPS)/picohttpparser.h
 FLAGS := -std=c11 -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 -fsigned-char -Wall -Wextra -Werror -pthread -I$(BUILD) -I$(DEPS) -Isrc
 QR := $(DEPS)/qrcodegen.c
-SDK := $(DEPS)/libinkview.so
-DEVICE_HEADERS := $(DEPS)/qrcodegen.h $(DEPS)/inkview.h $(DEPS)/hwconfig.h tools/shim/zlib.h
+B288 := $(DEPS)/6.10/B288
+RK3566 := $(DEPS)/6.11/RK3566
+SDK_FILES := include/inkview.h include/hwconfig.h lib/libinkview.so
 APP := $(BUILD)/PocketDrop.app
+APP_HF := $(BUILD)/armhf/PocketDrop.app
 
 .PHONY: all device host test test-fat clean deps
 all: device
-device: $(APP)
+device: $(APP) $(APP_HF)
 host: $(BUILD)/pocketdrop
 
 # Verify cached inputs once per invocation; missing files are fetched again.
 deps:
 	$(PYTHON) tools/deps.py $(DEPS)
-$(SDK) $(QR) $(DEPS)/picohttpparser.c $(DEPS)/picohttpparser.h $(filter $(DEPS)/%,$(DEVICE_HEADERS)): | deps
+$(QR) $(DEPS)/qrcodegen.h $(DEPS)/picohttpparser.c $(DEPS)/picohttpparser.h: | deps
+$(addprefix $(B288)/,$(SDK_FILES)) $(addprefix $(RK3566)/,$(SDK_FILES)): | deps
 
 $(BUILD)/page.h: web/index.html VERSION tools/embed.py $(QR) $(DEPS)/picohttpparser.c
 	@mkdir -p $(@D)
 	$(PYTHON) tools/embed.py $< $@ '$(APP_VERSION)' $(QR) $(DEPS)/picohttpparser.c
 
-$(APP): $(SRC) $(HEADERS) src/reader.c $(QR) $(SDK) $(DEVICE_HEADERS) Makefile
-	$(ZIG) cc -target arm-linux-gnueabi.2.23 -mcpu=cortex_a7 -Os -s $(FLAGS) \
-		-DPOCKETDROP_VERSION='"$(APP_VERSION)"' -Itools/shim $(SRC) src/reader.c $(QR) $(SDK) -o $@
+$(APP): SDK := $(B288)
+$(APP): TARGET := arm-linux-gnueabi.2.23
+$(APP): $(addprefix $(B288)/,$(SDK_FILES))
+$(APP_HF): SDK := $(RK3566)
+$(APP_HF): TARGET := arm-linux-gnueabihf.2.23
+$(APP_HF): $(addprefix $(RK3566)/,$(SDK_FILES))
+
+$(APP) $(APP_HF): $(SRC) $(HEADERS) src/reader.c $(QR) $(DEPS)/qrcodegen.h tools/shim/zlib.h Makefile
+	@mkdir -p $(@D)
+	$(ZIG) cc -target $(TARGET) -mcpu=cortex_a7 -Os -s -I$(SDK)/include $(FLAGS) \
+		-DPOCKETDROP_VERSION='"$(APP_VERSION)"' -Itools/shim $(SRC) src/reader.c $(QR) $(SDK)/lib/libinkview.so -o $@
 
 $(BUILD)/pocketdrop: $(SRC) $(HEADERS) tests/host.c Makefile
 	$(CC) $(FLAGS) $(CFLAGS) $(SRC) tests/host.c -o $@

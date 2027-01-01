@@ -11,7 +11,10 @@ COPY src/ src/
 COPY tests/ tests/
 COPY web/ web/
 RUN make test test-fat device ZIG="python3 -m ziglang"
-RUN python3 -m zipfile -c PocketDrop.zip build/PocketDrop.app LICENSE
+RUN readelf -l build/PocketDrop.app | grep -F '/lib/ld-linux.so.3'
+RUN readelf -l build/armhf/PocketDrop.app | grep -F '/lib/ld-linux-armhf.so.3'
+RUN python3 -m zipfile -c PocketDrop.zip build/PocketDrop.app LICENSE \
+    && python3 -m zipfile -c PocketDrop-armhf.zip build/armhf/PocketDrop.app LICENSE
 
 FROM scratch
-COPY --from=build /src/PocketDrop.zip /
+COPY --from=build /src/PocketDrop*.zip /

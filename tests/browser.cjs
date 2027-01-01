@@ -29,22 +29,36 @@ async function exercise(engine, mobile, executablePath) {
         const url = new URL(await serverURL(server));
         browser = await engine.launch({executablePath});
         const page = await browser.newPage({viewport: mobile ? {width: 375, height: 812} : {width: 1152, height: 800},
+                                           locale: mobile ? 'en-US' : 'ru-RU',
                                            isMobile: mobile, hasTouch: mobile});
         page.setDefaultTimeout(7500);
         const errors = [];
         page.on('pageerror', e => errors.push(e.message));
         page.on('request', r => { if (!r.url().startsWith(url.origin + '/')) errors.push(r.url()); });
         await page.goto(mobile ? url.href : url.origin);
+        const language = async lang => {
+            await page.click(`#languages button[lang=${lang}]`);
+            assert.equal(await page.getAttribute('html', 'lang'), lang);
+            assert.equal(await page.getAttribute('[aria-pressed=true]', 'lang'), lang);
+        };
+        assert.equal(await page.getAttribute('html', 'lang'), mobile ? 'en' : 'ru');
         if (!mobile) {
             const wrong = url.hash === '#000000' ? '123456' : '000000';
             await page.fill('#pin', wrong);
             await page.click('#submit');
             await page.getByText('Код не подошёл', {exact:false}).waitFor();
+            await language('en');
+            assert.match(await page.innerText('#error'), /Incorrect code/);
+            assert.equal(await page.inputValue('#pin'), wrong);
+            await page.reload();
+            assert.equal(await page.innerText('#submit'), 'Connect');
             await page.fill('#pin', url.hash.slice(1));
             await page.click('#submit');
         }
         await page.waitForSelector('#choose');
         assert.equal(new URL(page.url()).hash, '');
+        assert.equal(await page.innerText('#choose'), 'Choose books');
+        await language('ru');
         const content = Buffer.alloc(1024 * 1024 + 37, 0xab);
         const file = (name, buffer = content) => ({name, buffer, mimeType:'application/octet-stream'});
         const chooser = page.waitForEvent('filechooser');
@@ -60,12 +74,19 @@ async function exercise(engine, mobile, executablePath) {
         await page.route('**/upload', route => route.abort(), {times:1});
         await page.setInputFiles('#files', [file('retry.txt'), file('after.pdf')]);
         await page.waitForSelector('#resume');
+        await language('en');
+        assert.equal(await page.innerText('#summary'), 'Paused. Saved 2 of 6');
+        assert.equal(await page.innerText('#resume'), 'Resume');
+        assert.match(await page.innerText('#queue'), /File already exists/);
+        assert.match(await page.innerText('#queue'), /Connection lost/);
         let release;
         const hold = new Promise(resolve => { release = resolve; });
         await page.route('**/upload', async route => { await hold; await route.continue(); }, {times:1});
         await page.click('#resume');
         assert.equal(await page.isVisible('#resume'), false);
         assert.equal(await page.isVisible('#skip'), false);
+        await language('ru');
+        assert.equal(await page.locator('.busy progress').getAttribute('aria-label'), 'Передано');
         release();
         await page.getByText('Сохранено 4 из 6').waitFor();
         await page.route('**/upload', route => route.fulfill({status:503}), {times:1});
@@ -77,12 +98,17 @@ async function exercise(engine, mobile, executablePath) {
         await page.route('**/upload', route => route.fulfill({status:507}), {times:1});
         await page.setInputFiles('#files', [file('again.pdf')]);
         await page.getByText('Недостаточно места', {exact:false}).waitFor();
+        await language('en');
+        await page.getByText('Not enough space on the reader').waitFor();
         const stalled = new Promise(resolve => { release = resolve; });
         await page.route('**/upload', async route => { await stalled; await route.continue(); }, {times:1});
-        await page.getByRole('button', {name:'Повторить', exact:true}).click();
-        assert.doesNotMatch(await page.innerText('#summary'), /Готово/);
+        await page.getByRole('button', {name:'Retry', exact:true}).click();
+        assert.doesNotMatch(await page.innerText('#summary'), /Done/);
         release();
+        await page.getByText('Done. Saved 6 of 9 · Skipped: 3').waitFor();
+        await language('ru');
         await page.getByText('Готово. Сохранено 6 из 9 · Пропущено: 3').waitFor();
+        assert.equal((await fs.readdir(path.join(root, 'Books/Inbox'))).length, 6);
         assert.deepEqual(errors, []);
         console.log(engine.name(), mobile ? 'QR + mobile' : 'manual PIN + desktop', 'OK');
     } finally {

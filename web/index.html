@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>PocketDrop · Книги на ридер</title>
+<title data-en="PocketDrop · Send books">PocketDrop · Книги на ридер</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#193f37;--muted:#52665e;--line:#d5ded6;--accent:#116451;--rust:#a3341c}
@@ -13,7 +13,12 @@ main{width:min(640px,92%);margin:0 auto;padding:clamp(20px,5vh,60px) 0}
 header,.row,.summary{display:flex;align-items:center;gap:12px}
 header{justify-content:space-between;margin-bottom:clamp(32px,7vh,72px);font-size:21px;font-weight:750;letter-spacing:-.7px}
 .brand{display:flex;align-items:center;gap:10px}
-.tag{font-size:12px;font-weight:600;letter-spacing:.03em;padding:6px 12px;border:1px solid var(--line);border-radius:24px}
+.languages{position:relative;display:flex;padding:3px;border:1px solid var(--line);border-radius:24px;background:#fffefa}
+.languages::before{content:"";position:absolute;inset:3px auto 3px 3px;width:46px;background:var(--accent);border-radius:24px}
+html[lang=en] .languages::before{transform:translateX(100%)}
+.languages button{position:relative;width:46px;min-height:36px;padding:0;border-radius:24px;font-size:13px;font-weight:700;letter-spacing:.03em;color:var(--muted);background:transparent}
+.languages [aria-pressed=true]{color:white}
+.languages [aria-pressed=false]:hover{color:var(--ink)}
 h1{font:normal clamp(33px,6.6vw,48px)/1.12 Georgia,serif;letter-spacing:-.035em;margin:0 0 12px}
 p{margin:0;color:var(--muted)}
 section>p{margin-bottom:26px}
@@ -21,11 +26,14 @@ form,.drop{border:1px solid var(--line);border-radius:22px;background:#fffefa;pa
 label{display:block;font-size:14px;font-weight:600;margin-bottom:8px}
 input,button{font:inherit;border-radius:12px;min-height:50px}
 input{padding:10px;width:100%;border:1px solid #9faea6;color:var(--ink);text-align:center;letter-spacing:.35em;font:600 24px/1.2 ui-monospace,monospace}
-button{cursor:pointer;background:var(--accent);color:white;border:0;padding:13px 26px;font-weight:600}
+button{cursor:pointer;background:var(--accent);color:white;border:0;padding:13px 26px;font-weight:600;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:disabled{opacity:.6;cursor:progress}
 button:focus-visible,input:focus-visible{outline:3px solid #cc5c3c;outline-offset:3px}
-button:hover{background:#0b4d40}
+@media(hover:hover){#choose:hover,#submit:enabled:hover{background:#0b4d40}}
+#choose:active,#submit:enabled:active{background:#083d33}
+.languages button:active{background:#193f371a}
 form button{width:100%;margin-top:14px}
+#submit:disabled::before{content:"";display:inline-block;width:13px;height:13px;margin-right:10px;border:2px solid #fff7;border-top-color:white;border-radius:50%;vertical-align:-3px}
 [role=alert]:not(:empty){margin-top:14px;color:var(--rust)}
 .drop{text-align:center;border:2px dashed #9aafa0;background:#edf3e9}
 .drop.active{border-color:var(--accent);background:#d9ecda}
@@ -41,13 +49,28 @@ ul{padding:0;list-style:none;margin:12px 0}
 .info{font-size:14px;margin-top:3px}
 .bad .info{color:var(--rust)}
 .done .badge{background:#d4eadb;color:var(--accent)}
+.done .info{color:var(--accent)}
+.done .info::before{content:"";display:inline-block;width:9px;height:5px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(-45deg);margin:0 7px 3px 1px}
 .retry{background:none;color:var(--accent);font-size:14px;padding:8px;text-decoration:underline}
 .retry:hover{background:#e2ecdf}
+.retry:active{color:var(--rust)}
 progress{display:block;width:100%;height:6px;margin-top:8px;accent-color:var(--accent)}
 footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;font-size:14px;color:var(--muted)}
 [hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){
+  button,.drop,.arrow,.languages::before{transition:transform .18s ease,background-color .18s,color .18s,border-color .18s}
+  button:active:not(:disabled){transform:translateY(2px) scale(.96);transition-duration:.05s}
+  #submit:disabled::before{animation:spin .7s linear infinite}
+  #transfer:not([hidden]),.row{animation:appear .24s ease-out}
+  .done .badge{animation:saved .26s ease-out}
+  .drop.active .arrow{transform:translateY(-4px)}
+  @media(hover:hover){.drop:hover .arrow{transform:translateY(-4px)}}
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes appear{from{opacity:0;transform:translateY(6px)}}
+@keyframes saved{50%{transform:scale(1.09)}}
 @media(pointer:coarse){.desktop{display:none}}
-@media(max-width:370px){.tag{display:none}.badge{display:none}}
+@media(max-width:370px){.badge{display:none}.brand{gap:6px;font-size:19px}}
 </style>
 </head>
 <body>
@@ -60,22 +83,25 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;font-si
         <path d="M12 4L20 3V19L16 16L12 20Z" fill="#f5895e"/>
       </svg>PocketDrop
     </span>
-    <span class="tag">PocketBook Era Lite</span>
+    <div class="languages" role="group" id="languages" aria-label="Язык">
+      <button type="button" lang="ru" aria-label="Русский" aria-pressed="true">RU</button>
+      <button type="button" lang="en" aria-label="English" aria-pressed="false">EN</button>
+    </div>
   </header>
-  <noscript>Включите JavaScript в браузере для передачи книг.</noscript>
+  <noscript>Включите JavaScript в браузере для передачи книг. / Enable JavaScript to send books.</noscript>
   <section id="pairing">
-    <h1>Подключение к ридеру</h1>
-    <p>Введите шесть цифр с экрана PocketBook.</p>
+    <h1 data-en="Connect to your reader">Подключение к ридеру</h1>
+    <p data-en="Enter the six digits shown on your PocketBook.">Введите шесть цифр с экрана PocketBook.</p>
     <form id="pair">
-      <label for="pin">Код доступа</label>
+      <label for="pin" data-en="Access code">Код доступа</label>
       <input id="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="000000" required>
       <button id="submit" type="submit">Подключиться</button>
       <p role="alert" id="error"></p>
     </form>
   </section>
   <section id="transfer" hidden>
-    <h1>Книги на ридер</h1>
-    <p>Книги сохранятся в <strong>Books/Inbox</strong>. Файлы с таким же именем останутся на месте.</p>
+    <h1 data-en="Send books">Книги на ридер</h1>
+    <p><span data-en="Books are saved to">Книги сохранятся в</span> <strong>Books/Inbox</strong>. <span data-en="Existing files won’t be overwritten.">Файлы с таким же именем останутся на месте.</span></p>
     <div class="drop" id="drop">
       <svg width="116" height="74" viewBox="0 0 116 74" fill="none" aria-hidden="true">
         <g stroke="#173f37" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
@@ -85,49 +111,93 @@ footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;font-si
           <path d="M30 50H93a8 8 0 0 0 0-16H30" fill="#fffefa" stroke="#d96540" stroke-width="5"/>
           <path d="M31 42H85" stroke="#a8b5a2" stroke-width="1.6"/>
           <path d="M50 35V54l6-4 6 4V35" fill="#f2bc63" stroke="none"/>
-          <path d="M58 25V5M50 13l8-8 8 8"/>
+          <path class="arrow" d="M58 25V5M50 13l8-8 8 8"/>
           <path d="M35 21l-5-5m50 5 5-5" stroke="#70a08c"/>
         </g>
       </svg>
       <input id="files" type="file" multiple hidden>
-      <button id="choose" type="button">Выбрать книги</button>
-      <p class="desktop">или перетащите их сюда</p>
+      <button id="choose" type="button" data-en="Choose books">Выбрать книги</button>
+      <p class="desktop" data-en="or drag and drop them here">или перетащите их сюда</p>
     </div>
-    <p class="formats">EPUB · FB2 · FB2.ZIP · PDF · DJVU · MOBI · TXT<br>До 512 МБ на файл</p>
+    <p class="formats">EPUB · FB2 · FB2.ZIP · PDF · DJVU · MOBI · TXT<br><span data-en="Up to 512 MiB per file">До 512 МиБ на файл</span></p>
     <div class="summary" aria-live="polite">
       <strong id="summary"></strong>
-      <button id="skip" class="retry" hidden>Пропустить</button>
-      <button id="resume" class="retry" hidden>Продолжить</button>
+      <button id="skip" class="retry" data-en="Skip" hidden>Пропустить</button>
+      <button id="resume" class="retry" data-en="Resume" hidden>Продолжить</button>
     </div>
     <ul id="queue"></ul>
   </section>
-  <footer>Оставьте страницу открытой до конца передачи, затем нажмите «Выйти» на ридере. Через 3 минуты бездействия PocketDrop закроется и выключит Wi-Fi на ридере.</footer>
+  <footer data-en="Keep this page open until the transfer finishes, then tap Exit on the reader. After 3 minutes of inactivity, PocketDrop closes and turns off the reader’s Wi-Fi.">Оставьте страницу открытой до конца передачи, затем нажмите «Выйти» на ридере. Через 3 минуты бездействия PocketDrop закроется и выключит Wi-Fi на ридере.</footer>
 </main>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
 let token = '', running = false, paused = null;
 const jobs = [];
-const errors = {
-  409: 'Файл уже есть. Переименуйте новую книгу.',
-  413: 'Размер больше 512 МБ',
-  422: 'Проверьте имя, формат и размер файла',
-  503: 'Ридер занят. Повторите чуть позже.',
-  507: 'Недостаточно места на ридере',
-  500: 'Не удалось записать файл'
+let lang = /^ru\b/i.test(navigator.language) ? 'ru' : 'en';
+let pairError = '';
+const labels = [...document.querySelectorAll('[data-en]')].map(el => [el, el.textContent]);
+const messages = {
+  connect: ['Подключиться', 'Connect'],
+  connecting: ['Подключение…', 'Connecting…'],
+  wrong: ['Код не подошёл. Сверьте его с экраном ридера.', 'Incorrect code. Check the code on your reader.'],
+  limited: ['Слишком много попыток. Подождите 30 секунд.', 'Too many attempts. Wait 30 seconds.'],
+  address: ['Проверьте адрес ридера.', 'Check the address on your reader.'],
+  offline: ['Нет связи. Проверьте Wi-Fi и адрес на экране ридера.', 'Can’t connect. Check Wi-Fi and the address on your reader.'],
+  expired: ['Сеанс закончился. Введите новый код для продолжения.', 'Session ended. Enter the new code to continue.'],
+  waiting: ['В очереди', 'Queued'],
+  sending: ['Отправка…', 'Sending…'],
+  saving: ['Сохранение на ридере…', 'Saving on the reader…'],
+  saved: ['Сохранено', 'Saved'],
+  skipped: ['Пропущено', 'Skipped'],
+  retry: ['Повторить', 'Retry'],
+  progress: ['Передано', 'Upload progress'],
+  lost: ['Связь прервалась. Проверьте Wi-Fi и адрес ридера.', 'Connection lost. Check Wi-Fi and the reader’s address.'],
+  uncertain: ['Файл уже есть. Возможно, он успел сохраниться. Проверьте Books/Inbox.', 'File already exists. It may have been saved. Check Books/Inbox.'],
+  409: ['Файл уже есть. Переименуйте новую книгу.', 'File already exists. Rename the new book.'],
+  413: ['Размер больше 512 МиБ', 'File exceeds 512 MiB'],
+  422: ['Проверьте имя, формат и размер файла', 'Check the file name, format and size'],
+  503: ['Ридер занят. Повторите чуть позже.', 'Reader busy. Try again shortly.'],
+  507: ['Недостаточно места на ридере', 'Not enough space on the reader'],
+  500: ['Не удалось записать файл', 'Couldn’t save the file']
 };
 
+function t(key) {
+  return messages[key] ? messages[key][lang === 'en' ? 1 : 0] : (lang === 'en' ? 'Error ' : 'Ошибка ') + key;
+}
+
+function renderPair() {
+  $('error').textContent = pairError ? t(pairError) : '';
+  $('submit').textContent = t($('submit').disabled ? 'connecting' : 'connect');
+}
+
+function renderJob(job) {
+  job.info.textContent = job.message === 'progress' ? `${job.bar.value}%` : t(job.message);
+  job.retry.textContent = t('retry');
+  job.bar.setAttribute('aria-label', t('progress'));
+}
+
+// Keep the live request, file objects and code input intact when switching languages.
+function setLanguage(next) {
+  lang = document.documentElement.lang = next;
+  $('languages').setAttribute('aria-label', lang === 'en' ? 'Language' : 'Язык');
+  for (const button of $('languages').children) button.setAttribute('aria-pressed', button.lang === lang);
+  for (const [el, ru] of labels) el.textContent = lang === 'en' ? el.dataset.en : ru;
+  renderPair();
+  jobs.forEach(renderJob);
+  summary();
+}
+
 async function pair(pin) {
-  $('error').textContent = '';
+  pairError = '';
   $('submit').disabled = true;
-  $('submit').textContent = 'Подключение…';
+  renderPair();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10000);
   try {
     const r = await fetch('/pair', {method:'POST', headers:{'X-PIN':pin}, signal:controller.signal});
     if (!r.ok) {
-      $('error').textContent = r.status === 429 ? 'Слишком много попыток. Подождите 30 секунд.' :
-        r.status === 401 ? 'Код не подошёл. Сверьте его с экраном ридера.' : 'Проверьте адрес ридера.';
+      pairError = r.status === 429 ? 'limited' : r.status === 401 ? 'wrong' : 'address';
       $('pin').select();
       return;
     }
@@ -138,27 +208,30 @@ async function pair(pin) {
     paused = null;
     run();
   } catch {
-    $('error').textContent = 'Нет связи. Проверьте Wi-Fi и адрес на экране ридера.';
+    pairError = 'offline';
   } finally {
     clearTimeout(timeout);
     $('submit').disabled = false;
-    $('submit').textContent = 'Подключиться';
+    renderPair();
   }
 }
 
 function summary() {
   const saved = jobs.filter(j => j.state === 'done').length;
   const complete = jobs.every(j => j.state === 'done' || j.state === 'bad');
-  const counts = `Сохранено ${saved} из ${jobs.length}`;
-  const skipped = complete && saved < jobs.length ? ` · Пропущено: ${jobs.length - saved}` : '';
-  $('summary').textContent = jobs.length ? (complete ? 'Готово. ' : paused ? 'Пауза. ' : '') + counts + skipped : '';
+  const en = lang === 'en';
+  const prefix = complete ? (en ? 'Done. ' : 'Готово. ') : paused ? (en ? 'Paused. ' : 'Пауза. ') : '';
+  const counts = en ? `Saved ${saved} of ${jobs.length}` : `Сохранено ${saved} из ${jobs.length}`;
+  const skipped = complete && saved < jobs.length ? ` · ${t('skipped')}: ${jobs.length - saved}` : '';
+  $('summary').textContent = jobs.length ? prefix + counts + skipped : '';
   $('resume').hidden = $('skip').hidden = !paused;
 }
 
 function show(job, state, message, retry = false) {
   job.state = state;
+  job.message = message;
   job.row.className = 'row ' + state;
-  job.info.textContent = message;
+  renderJob(job);
   job.retry.hidden = !retry;
   job.bar.hidden = state !== 'busy';
 }
@@ -168,17 +241,16 @@ function add(files) {
   for (const file of files) {
     const row = document.createElement('li');
     row.innerHTML = '<span class="badge"></span><div class="details"><div class="name"></div>' +
-      '<p class="info"></p><progress max="100" aria-label="Передано"></progress></div>' +
-      '<button class="retry">Повторить</button>';
+      '<p class="info"></p><progress max="100"></progress></div><button class="retry"></button>';
     row.querySelector('.name').textContent = file.name;
     row.querySelector('.badge').textContent = file.name.split('.').pop().slice(0,4).toUpperCase();
     const job = {file, row, info:row.querySelector('.info'), bar:row.querySelector('progress'), retry:row.querySelector('button')};
-    job.retry.onclick = () => { show(job,'waiting','В очереди'); summary(); run(); };
+    job.retry.onclick = () => { show(job,'waiting','waiting'); summary(); run(); };
     $('queue').append(row);
     jobs.push(job);
-    if (!file.size || !/\.(epub|fb2|fb2\.zip|pdf|djvu?|mobi|txt)$/i.test(file.name)) show(job,'bad',errors[422]);
-    else if (file.size > 512*1024*1024) show(job,'bad',errors[413]);
-    else show(job,'waiting','В очереди');
+    if (!file.size || !/\.(epub|fb2|fb2\.zip|pdf|djvu?|mobi|txt)$/i.test(file.name)) show(job,'bad',422);
+    else if (file.size > 512*1024*1024) show(job,'bad',413);
+    else show(job,'waiting','waiting');
   }
   summary();
   run();
@@ -192,7 +264,7 @@ function send(job) {
     xhr.setRequestHeader('X-Book-Name',encodeURIComponent(job.file.name));
     xhr.setRequestHeader('Content-Type','application/octet-stream');
     job.bar.value = 0;
-    show(job,'busy','Отправка…');
+    show(job,'busy','sending');
     let timer;
     function watchdog() {
       clearTimeout(timer);
@@ -203,7 +275,8 @@ function send(job) {
       if (!e.lengthComputable) return;
       const percent = Math.floor(e.loaded * 100 / e.total);
       job.bar.value = percent;
-      job.info.textContent = percent < 100 ? `${percent}%` : 'Сохранение на ридере…';
+      job.message = percent < 100 ? 'progress' : 'saving';
+      job.info.textContent = percent < 100 ? `${percent}%` : t('saving');
     };
     xhr.onloadend = () => { clearTimeout(timer); resolve(xhr.status); };
     xhr.send(job.file);
@@ -219,24 +292,25 @@ async function run() {
     while ((job = jobs.find(j => j.state === 'waiting'))) {
       const status = await send(job).catch(() => 0);
       if (status === 201) {
-        show(job,'done','Сохранено');
+        show(job,'done','saved');
         job.file = null;
       } else if (status === 401) {
-        show(job,'waiting','В очереди');
+        show(job,'waiting','waiting');
         token = '';
         $('transfer').hidden = true;
         $('pairing').hidden = false;
-        $('error').textContent = 'Сеанс закончился. Введите новый код для продолжения.';
+        pairError = 'expired';
+        renderPair();
         break;
       } else if (!status || status === 503) {
         paused = job;
         if (!status) job.uncertain = true;
-        show(job,'waiting', errors[status] || 'Связь прервалась. Проверьте Wi-Fi и адрес ридера.');
+        show(job,'waiting',status || 'lost');
         break;
       } else if (job.uncertain && status === 409) {
-        show(job,'bad','Файл уже есть. Возможно, он успел сохраниться. Проверьте Books/Inbox.');
+        show(job,'bad','uncertain');
       } else {
-        show(job,'bad',errors[status] || `Ошибка ${status}`, status >= 500);
+        show(job,'bad',status, status >= 500);
       }
       summary();
     }
@@ -251,7 +325,7 @@ $('choose').onclick = () => $('files').click();
 $('files').onchange = e => { add(e.target.files); e.target.value = ''; };
 function resume(skip) {
   if (!paused) return;
-  if (skip) show(paused,'bad','Пропущено');
+  if (skip) show(paused,'bad','skipped');
   paused = null;
   summary();
   run();
@@ -265,6 +339,17 @@ document.ondrop = e => {
   $('drop').classList.remove('active');
   add(e.dataTransfer.files);
 };
+try {
+  const saved = localStorage.getItem('pocketdrop.lang');
+  if (saved === 'ru' || saved === 'en') lang = saved;
+} catch { /* Storage can be disabled. */ }
+setLanguage(lang);
+for (const button of $('languages').children) {
+  button.onclick = () => {
+    setLanguage(button.lang);
+    try { localStorage.setItem('pocketdrop.lang', lang); } catch { /* Session only. */ }
+  };
+}
 const code = location.hash.slice(1);
 if (/^\d{6}$/.test(code)) {
   history.replaceState(null,'','/');

@@ -2,6 +2,8 @@
 
 #include <stdbool.h>
 
+#define DROP_HTTP_PORT 80
+
 typedef struct Drop Drop;
 typedef void (*SavedBook)(const char *name);
 

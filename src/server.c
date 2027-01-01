@@ -45,6 +45,7 @@ struct Drop {
     int dir, listener;
     Client clients[CLIENTS];
     char origin[40], auth[40];
+    bool default_port;
     unsigned failures;
     time_t blocked_until, last_use;
 };
@@ -136,6 +137,14 @@ static bool value_is(const Header *h, const char *value) {
     return h && equal(h->value, h->value_len, value);
 }
 
+/* Browsers omit :80. An explicit :80 is equivalent only on that listener. */
+static bool address_is(const Header *h, const char *address, bool default_port) {
+    if (!h) return false;
+    size_t n = h->value_len;
+    if (default_port && n >= 3 && !memcmp(h->value + n - 3, ":80", 3)) n -= 3;
+    return equal(h->value, n, address);
+}
+
 static int parse_length(const Header *length, size_t *out) {
     if (!length || !length->value_len) return 411;
     size_t n = 0;
@@ -197,7 +206,8 @@ static int request(Drop *s, Client *c, size_t previous) {
         if (*field) return 400;
         *field = h;
     }
-    if (!value_is(host, s->state.host) || (origin && !value_is(origin, s->origin))) return 403;
+    if (!address_is(host, s->state.host, s->default_port) ||
+        (origin && !address_is(origin, s->origin, s->default_port))) return 403;
     size_t extra = c->used - (size_t)end;
     if (equal(method, method_len, "GET") && equal(path, path_len, "/")) {
         if (extra || (length && !value_is(length, "0"))) return 400;
@@ -340,13 +350,17 @@ Drop *drop_start(const char *ip, unsigned short port, const char *root) {
     int yes = 1;
     setsockopt(s->listener, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
     if (bind(s->listener, (struct sockaddr *)&addr, sizeof addr) < 0) {
-        if (!port || errno != EADDRINUSE) goto fail;
+        /* Some firmware reserves low ports for system services. */
+        if (!port || (errno != EADDRINUSE && errno != EACCES && errno != EPERM)) goto fail;
         addr.sin_port = 0;
         if (bind(s->listener, (struct sockaddr *)&addr, sizeof addr) < 0) goto fail;
     }
     socklen_t len = sizeof addr;
     if (listen(s->listener, CLIENTS) || getsockname(s->listener, (struct sockaddr *)&addr, &len)) goto fail;
-    snprintf(s->state.host, sizeof s->state.host, "%s:%u", ip, ntohs(addr.sin_port));
+    port = ntohs(addr.sin_port);
+    s->default_port = port == DROP_HTTP_PORT;
+    if (s->default_port) snprintf(s->state.host, sizeof s->state.host, "%s", ip);
+    else snprintf(s->state.host, sizeof s->state.host, "%s:%u", ip, port);
     snprintf(s->origin, sizeof s->origin, "http://%s", s->state.host);
     if (pthread_mutex_init(&s->lock, NULL)) goto fail;
     if (!pthread_create(&s->thread, NULL, serve, s)) return s;

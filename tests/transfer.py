@@ -21,11 +21,12 @@ class ServerCase(unittest.TestCase):
         self.inbox = self.root / "Books/Inbox"
         self.launch()
 
-    def launch(self):
-        self.proc = subprocess.Popen([self.host, self.root],
+    def launch(self, port=0):
+        self.proc = subprocess.Popen([self.host, self.root, str(port)],
                                      stdout=subprocess.PIPE, text=True)
         self.url = urlsplit(self.proc.stdout.readline().strip())
-        self.assertTrue(self.url.port)
+        self.assertEqual(self.url.hostname, "127.0.0.1")
+        self.assertNotEqual(self.url.port, 80)
         self.pin = self.url.fragment
         self.assertRegex(self.pin, r"^[0-9]{6}$")
         status, token = self.http("/pair", {"X-PIN": self.pin})
@@ -51,7 +52,7 @@ class ServerCase(unittest.TestCase):
                                      **headers}, data)[0]
 
     def connect(self):
-        client = socket.create_connection((self.url.hostname, self.url.port), timeout=3)
+        client = socket.create_connection((self.url.hostname, self.url.port or 80), timeout=3)
         self.addCleanup(client.close)
         return client
 
@@ -90,6 +91,38 @@ class IdleTimeout(ServerCase):
 
 
 class Transfer(ServerCase):
+    def test_http_port(self):
+        self.stop()
+        # Low ports may be privileged on the host running the tests.
+        with socket.socket() as probe:
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                probe.bind(("127.0.0.1", 80))
+                probe.listen()
+                available = True
+            except OSError:
+                available = False
+        self.launch(80)
+        self.assertEqual(self.url.port is None, available)
+        self.assertEqual(self.upload("book.epub", Origin=f"http://{self.url.netloc}"), 201)
+        for host in ["127.0.0.1", "127.0.0.1:80"]:
+            self.assertEqual(self.http("/", {"Host": host})[0], 200 if available else 403)
+            self.assertEqual(self.http("/", {"Origin": f"http://{host}"})[0], 200 if available else 403)
+        self.assertEqual(self.http("/", {"Host": "127.0.0.1:81"})[0], 403)
+        self.assertEqual(self.http("/", {"Origin": "http://127.0.0.1:81"})[0], 403)
+
+    def test_busy_port(self):
+        self.stop()
+        with socket.socket() as busy:
+            busy.bind(("127.0.0.1", 0))
+            busy.listen()
+            port = busy.getsockname()[1]
+            self.launch(port)
+            self.assertIsNotNone(self.url.port)
+            self.assertNotEqual(self.url.port, port)
+            self.assertEqual(self.http("/", {"Host": f"127.0.0.1:{port}"})[0], 403)
+            self.assertEqual(self.upload("book.epub", Origin=f"http://{self.url.netloc}"), 201)
+
     def test_batch_and_unicode(self):
         self.connect()  # Browser speculative connection must not block other requests.
         data = bytes(range(256)) * 8201

@@ -5,22 +5,54 @@
 #include "server.h"
 
 #include <arpa/inet.h>
+#include <fcntl.h>
 #include <ifaddrs.h>
 #include <net/if.h>
 #include <spawn.h>
+#include <strings.h>
 #include <sys/wait.h>
+
+typedef enum { NONE_PRESSED, MAIN_PRESSED, CLOSE_PRESSED, RU_PRESSED, EN_PRESSED } Button;
+typedef struct { int x, y, width, height; } Rect;
 
 static Drop *server;
 static DropState state;
 static char address[INET_ADDRSTRLEN];
 static int w, h, ticks;
-static bool closing, off_failed;
-static enum { NONE_PRESSED, MAIN_PRESSED, CLOSE_PRESSED } pressed;
-static const char *notice;
+static bool closing, off_failed, english;
+static Button pressed;
+static enum { WELCOME, NO_ADDRESS, START_FAILED, STOPPED, LOST_WIFI } notice;
 static ifont *title, *body, *small, *bold;
 
 /* Exported by InkView since 5.8, but first declared in the 6.11 header. */
 extern int GetWiFiPowerStatus(void) __attribute__((weak));
+
+static const char *tr(const char *ru, const char *en) {
+    return english ? en : ru;
+}
+
+#define LANGUAGE_FILE CONFIGPATH "/PocketDrop.lang"
+
+static void load_language(void) {
+    const char *lang = currentLang();
+    english = lang && *lang && strncasecmp(lang, "ru", 2);
+    int fd = open(LANGUAGE_FILE, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+    if (fd < 0) return;
+    char code[3];
+    if (read(fd, code, sizeof code) == 2) {
+        if (!memcmp(code, "ru", 2)) english = false;
+        if (!memcmp(code, "en", 2)) english = true;
+    }
+    close(fd);
+}
+
+static void set_language(bool en) {
+    english = en;
+    int fd = open(LANGUAGE_FILE, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0600);
+    if (fd < 0) return; /* Keep the choice for this session on read-only storage. */
+    (void)write(fd, tr("ru", "en"), 2);
+    close(fd);
+}
 
 static bool wifi_device(const char *name) {
     return !strcmp(name, "eth0") || !strncmp(name, "wlan", 4) || !strcmp(name, "mlan0");
@@ -117,11 +149,57 @@ static void layout(void) {
 /* Positions are expressed in thousandths of the display height. */
 static int y(int n) { return h * n / 1000; }
 
-static void label(ifont *font, int top, int height, const char *text, int color) {
+static void text_in(Rect r, ifont *font, const char *text, int color, int align) {
     if (!font) return;
     SetFont(font, color);
-    DrawTextRect(w / 32, y(top), w - w / 16, y(height), text,
-                 ALIGN_CENTER | VALIGN_MIDDLE | DOTS);
+    DrawTextRect(r.x, r.y, r.width, r.height, text, align | VALIGN_MIDDLE | DOTS);
+}
+
+static void label(ifont *font, int top, int height, const char *text, int color) {
+    text_in((Rect){w / 32, y(top), w - w / 16, y(height)}, font, text, color, ALIGN_CENTER);
+}
+
+static Rect bounds(Button button) {
+    if (button == MAIN_PRESSED) return (Rect){w / 10, y(810), w * 8 / 10, y(95)};
+    if (button == CLOSE_PRESSED) return (Rect){w / 10, y(915), w * 8 / 10, y(75)};
+    int width = (w < h ? w : h) / 9;
+    int x = w - w / 10 - (button == RU_PRESSED ? 2 : 1) * width;
+    return (Rect){x, y(24), width, y(58)};
+}
+
+static Button button_at(int x, int py) {
+    for (Button b = MAIN_PRESSED; b <= EN_PRESSED; ++b) {
+        if ((b == CLOSE_PRESSED && server) || (b == RU_PRESSED && !english) ||
+            (b == EN_PRESSED && english)) continue;
+        Rect r = bounds(b);
+        if (x >= r.x && x < r.x + r.width && py >= r.y && py < r.y + r.height) return b;
+    }
+    return NONE_PRESSED;
+}
+
+static void draw_button(Button b, bool down) {
+    Rect r = bounds(b);
+    bool dark = b == MAIN_PRESSED || (b == RU_PRESSED && !english) || (b == EN_PRESSED && english);
+    if (down) dark = !dark;
+    const char *text;
+    if (b == RU_PRESSED || b == EN_PRESSED) text = b == RU_PRESSED ? "RU" : "EN";
+    else if (b == CLOSE_PRESSED) text = tr("Закрыть", "Close");
+    else if (off_failed) text = tr("Повторить", "Retry");
+    else text = server ? tr("Выйти", "Exit") : tr("Начать приём", "Start receiving");
+    int border = b == CLOSE_PRESSED ? 0 : (w < h ? w : h) / 400 + 1;
+    FillArea(r.x, r.y, r.width, r.height, BLACK);
+    if (!dark) FillArea(r.x + border, r.y + border, r.width - 2 * border, r.height - 2 * border, WHITE);
+    text_in(r, b == MAIN_PRESSED ? bold : small, text, dark ? WHITE : BLACK, ALIGN_CENTER);
+}
+
+/* Update only the touched button, once per change, even on a long press. */
+static void press(Button next) {
+    if (pressed == next) return;
+    Button b = next == NONE_PRESSED ? pressed : next;
+    pressed = next;
+    Rect r = bounds(b);
+    draw_button(b, next != NONE_PRESSED);
+    PartialUpdateBW(r.x, r.y, r.width, r.height);
 }
 
 static void qr_code(const char *url) {
@@ -141,12 +219,16 @@ static void qr_code(const char *url) {
 
 static void status_line(void) {
     char line[96];
-    if (state.receiving) snprintf(line, sizeof line, "Принимаю книгу…");
-    else if (state.saved) snprintf(line, sizeof line, "Сохранено в Books/Inbox: %u", state.saved);
-    else if (state.recovered) snprintf(line, sizeof line, "Восстановлено в Books/Inbox: %u", state.recovered);
-    else snprintf(line, sizeof line, "Жду книги…");
+    const char *text;
+    if (state.receiving) text = tr("Принимаю книгу…", "Receiving a book…");
+    else if (state.saved || state.recovered) {
+        const char *prefix = state.saved ? tr("Сохранено в Books/Inbox", "Saved to Books/Inbox") :
+                                           tr("Восстановлено в Books/Inbox", "Recovered to Books/Inbox");
+        snprintf(line, sizeof line, "%s: %u", prefix, state.saved ? state.saved : state.recovered);
+        text = line;
+    } else text = tr("Жду книги…", "Waiting for books…");
     FillArea(0, y(712), w, y(80), WHITE);
-    label(body, 712, 80, line, BLACK);
+    label(body, 712, 80, text, BLACK);
 }
 
 static void welcome(void) {
@@ -155,36 +237,45 @@ static void welcome(void) {
     FillArea(x, top, 4 * u, 4 * u, BLACK);
     FillArea(x + u / 4, top + 3 * u, 4 * u - u / 4, u / 2, WHITE);
     FillArea(x + u, top, u, 2 * u, WHITE);
-    label(title, 395, 80, "Книги по Wi-Fi", BLACK);
-    label(body, 500, 60, "Подключите ридер и телефон или компьютер", BLACK);
-    label(body, 550, 60, "к одной сети Wi-Fi.", BLACK);
-    label(small, 645, 100, notice ? notice : "Книги сохранятся в Books/Inbox", BLACK);
+    label(title, 395, 80, tr("Книги по Wi-Fi", "Books over Wi-Fi"), BLACK);
+    label(body, 500, 60, tr("Подключите ридер и телефон или компьютер", "Connect your reader and phone or computer"), BLACK);
+    label(body, 550, 60, tr("к одной сети Wi-Fi.", "to the same Wi-Fi network."), BLACK);
+    const char *hint = tr("Книги сохранятся в Books/Inbox", "Books will be saved to Books/Inbox");
+    if (notice == NO_ADDRESS) hint = tr("Нет локального адреса. Включите Wi-Fi и повторите.", "No local address. Turn on Wi-Fi and try again.");
+    if (notice == START_FAILED) hint = tr("Не удалось начать приём. Проверьте сеть и память.", "Can’t start receiving. Check Wi-Fi and storage.");
+    if (notice == STOPPED) hint = tr("Приём завершён. Начните новый сеанс.", "Session ended. Start a new one.");
+    if (notice == LOST_WIFI) hint = tr("Связь потеряна. Проверьте Wi-Fi.", "Connection lost. Check Wi-Fi.");
+    label(small, 645, 100, hint, BLACK);
 }
 
 static void redraw(void) {
+    pressed = NONE_PRESSED;
     layout();
     ClearScreen();
-    label(bold, 18, 70, "PocketDrop", BLACK);
+    text_in((Rect){w / 10, y(18), w / 2, y(70)}, bold, "PocketDrop", BLACK, ALIGN_LEFT);
+    draw_button(RU_PRESSED, false);
+    draw_button(EN_PRESSED, false);
     if (off_failed) {
-        label(title, 335, 85, "Приём завершён", BLACK);
-        label(body, 460, 110, "Не удалось подтвердить выключение Wi-Fi.", BLACK);
-        label(small, 590, 110, "Можно повторить или выключить Wi-Fi в настройках.", BLACK);
+        label(title, 335, 85, tr("Приём завершён", "Session ended"), BLACK);
+        label(body, 460, 110, tr("Не удалось подтвердить выключение Wi-Fi.", "Couldn’t confirm that Wi-Fi is off."), BLACK);
+        label(small, 590, 110, tr("Можно повторить или выключить Wi-Fi в настройках.", "Retry or turn off Wi-Fi in Settings."), BLACK);
     } else if (server) {
         char url[64], pin[32];
         snprintf(url, sizeof url, "http://%s/#%s", state.host, state.pin);
         qr_code(url);
-        label(small, 500, 55, "Отсканируйте QR или откройте в браузере:", BLACK);
+        label(small, 500, 55, tr("Отсканируйте QR или откройте в браузере:", "Scan the QR code or open this address:"), BLACK);
         snprintf(url, sizeof url, "http://%s", state.host);
         label(bold, 552, 64, url, BLACK);
-        snprintf(pin, sizeof pin, "Код: %s", state.pin);
+        snprintf(pin, sizeof pin, "%s: %s", tr("Код", "Code"), state.pin);
         label(bold, 622, 65, pin, BLACK);
         status_line();
     } else {
         welcome();
     }
-    FillArea(w / 10, y(810), w * 8 / 10, y(95), BLACK);
-    label(bold, 810, 95, off_failed ? "Повторить" : server ? "Выйти" : "Начать приём", WHITE);
-    label(small, 915, 65, server ? "Wi-Fi выключится при выходе или через 3 мин простоя" : "Закрыть", BLACK);
+    draw_button(MAIN_PRESSED, false);
+    if (server) label(small, 915, 65, tr("Wi-Fi выключится при выходе или через 3 мин простоя",
+                                         "Wi-Fi turns off on exit or after 3 min idle"), BLACK);
+    else draw_button(CLOSE_PRESSED, false);
     FullUpdate();
 }
 
@@ -204,6 +295,12 @@ static void stop(void) {
 static void finish(bool power_off) {
     if (closing) return;
     closing = true;
+    if (power_off) {
+        Rect r = bounds(MAIN_PRESSED);
+        FillArea(r.x, r.y, r.width, r.height, BLACK);
+        text_in(r, bold, tr("Выключаю Wi-Fi…", "Turning off Wi-Fi…"), WHITE, ALIGN_CENTER);
+        PartialUpdateBW(r.x, r.y, r.width, r.height);
+    }
     stop();
     if (power_off && !power_down()) {
         off_failed = true;
@@ -230,7 +327,7 @@ static void tick(void) {
     char ip[INET_ADDRSTRLEN];
     if (next.status == DROP_STOPPED || (++ticks % 4 == 0 && (!wifi_address(ip) || strcmp(ip, address)))) {
         stop();
-        notice = next.status == DROP_STOPPED ? "Приём завершён. Начните новый сеанс." : "Связь потеряна. Проверьте Wi-Fi.";
+        notice = next.status == DROP_STOPPED ? STOPPED : LOST_WIFI;
         redraw();
         return;
     }
@@ -246,11 +343,11 @@ static void tick(void) {
 static void activate(void) {
     if (server || off_failed) { finish(true); return; }
     if (!wifi_address(address)) {
-        notice = "Нет локального адреса. Включите Wi-Fi и повторите.";
-    } else if (!(server = drop_start(address, 8080, FLASHDIR))) {
-        notice = "Не удалось начать приём. Проверьте сеть и память.";
+        notice = NO_ADDRESS;
+    } else if (!(server = drop_start(address, DROP_HTTP_PORT, FLASHDIR))) {
+        notice = START_FAILED;
     } else {
-        notice = NULL;
+        notice = WELCOME;
         state = drop_state(server, saved);
         if (state.recovered) SendEventTo(OTHERTASKS, EVT_STARTSCAN, 0, 0);
         ticks = 0;
@@ -260,14 +357,11 @@ static void activate(void) {
     redraw();
 }
 
-static bool on_button(int x, int py) {
-    return x >= w / 10 && x <= w * 9 / 10 && py >= y(810) && py <= y(905);
-}
-
 static int handle(int type, int a, int b) {
     if (closing && type != EVT_EXIT) return 0;
     switch (type) {
     case EVT_INIT:
+        load_language();
         if (MultitaskingSupported()) SetActiveTask(GetCurrentTask(), 0);
         SetPanelType(PANEL_DISABLED);
         return 1;
@@ -281,18 +375,29 @@ static int handle(int type, int a, int b) {
         redraw();
         return 1;
     case EVT_POINTERDOWN:
-        pressed = on_button(a, b) ? MAIN_PRESSED :
-                  (!server && b >= y(915) ? CLOSE_PRESSED : NONE_PRESSED);
+        press(NONE_PRESSED);
+        press(button_at(a, b));
+        return 1;
+    case EVT_POINTERMOVE:
+    case EVT_POINTERDRAG:
+        if (pressed != NONE_PRESSED && pressed != button_at(a, b)) press(NONE_PRESSED);
         return 1;
     case EVT_POINTERCANCEL:
-        pressed = NONE_PRESSED;
+        press(NONE_PRESSED);
         return 1;
     case EVT_POINTERUP: {
-        bool click = pressed == MAIN_PRESSED && on_button(a, b);
-        bool exit_button = pressed == CLOSE_PRESSED && !server && b >= y(915);
+        if (pressed == NONE_PRESSED || pressed != button_at(a, b)) {
+            press(NONE_PRESSED);
+            return 1;
+        }
+        Button action = pressed;
         pressed = NONE_PRESSED;
-        if (click) activate();
-        else if (exit_button) finish(false);
+        if (action == MAIN_PRESSED) activate();
+        else if (action == CLOSE_PRESSED) finish(false);
+        else {
+            set_language(action == EN_PRESSED);
+            redraw();
+        }
         return 1;
     }
     case EVT_KEYPRESS:
@@ -304,7 +409,7 @@ static int handle(int type, int a, int b) {
     case EVT_NET_DISCONNECTED:
         if (server) {
             stop();
-            notice = "Связь потеряна. Проверьте Wi-Fi.";
+            notice = LOST_WIFI;
             redraw();
         }
         return 0;

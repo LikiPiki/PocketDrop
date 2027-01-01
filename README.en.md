@@ -58,7 +58,17 @@ To uninstall, delete `applications/PocketDrop.app`. To reset the reader’s lang
 - **Code rejected:** Check the current code on the reader. After five failed attempts, wait 30 seconds before trying again.
 - **Upload paused:** Check Wi-Fi, then tap **Resume** to retry the current file or **Skip** to move on. If a retry reports that the file already exists, check `Books/Inbox` first: the earlier upload may have succeeded.
 
-## Build and test on macOS
+## Build and test
+
+With Docker and BuildKit, run this from the repository root:
+
+```sh
+docker build -o build/dist .
+```
+
+Docker runs both transfer test suites and produces `build/dist/PocketDrop.zip` containing `PocketDrop.app` and `LICENSE`. [GitHub Actions](https://github.com/LikiPiki/PocketDrop/actions/workflows/build.yml) runs the same command on pull requests, pushes to `main` and manual runs (**Run workflow**). Download the ZIP from **Artifacts** on a successful run.
+
+### On macOS without Docker
 
 Use Python 3, `make` and Zig 0.14.1. Run these commands from the repository root:
 

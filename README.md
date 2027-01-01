@@ -52,7 +52,17 @@
 - **Код не подходит.** Сверьте его с текущим кодом на экране ридера. После пяти неудачных попыток подождите 30 секунд.
 - **Передача на паузе.** Проверьте Wi-Fi. Нажмите **Продолжить**, чтобы повторить отправку, или **Пропустить**, чтобы перейти к следующей книге.
 
-## Сборка на Mac
+## Сборка
+
+С Docker и BuildKit из корня репозитория:
+
+```sh
+docker build -o build/dist .
+```
+
+Docker запустит оба набора тестов передачи и соберёт `build/dist/PocketDrop.zip` с `PocketDrop.app` и `LICENSE`. [GitHub Actions](https://github.com/LikiPiki/PocketDrop/actions/workflows/build.yml) выполняет ту же команду для pull request, при пуше в `main` и по кнопке **Run workflow**. ZIP доступен в разделе **Artifacts** успешной сборки.
+
+### На Mac без Docker
 
 Понадобятся Python 3, make и Zig 0.14.1. При первой сборке `tools/deps.py` скачивает по фиксированным ревизиям и сверяет SHA-256 исходников [picohttpparser](https://github.com/h2o/picohttpparser), [qrcodegen](https://github.com/nayuki/QR-Code-generator) и [интерфейса SDK InkView 6.10 B288](https://github.com/ssttevee/libinkview). Тексты MIT-лицензий встроены в страницу. `libinkview.so` при запуске предоставляет прошивка.
 

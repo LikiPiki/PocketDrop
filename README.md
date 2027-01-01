@@ -4,7 +4,7 @@
 
 Отправляйте книги с телефона или компьютера на PocketBook через браузер. Страница отправки загружается прямо с ридера по домашней сети Wi-Fi. Интернет, аккаунт и облачные сервисы не нужны.
 
-**[Скачать PocketDrop v0.2.1 — выбрать модель](#скачать)** · [Описание релиза и SHA-256](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.1)
+**[Скачать PocketDrop v0.2.2 — выбрать модель](#скачать)** · [Описание релиза и SHA-256](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.2)
 
 ![PocketDrop на экране PocketBook Era и в браузере телефона: три книги сохранены](docs/images/pocketdrop-era.webp)
 
@@ -14,7 +14,7 @@
 
 Найдите код модели в **Настройки → Об устройстве** и скачайте один ZIP из своей строки. Например, для **InkPad X (PB1040)** и **InkPad One (PB1030)** нужны разные файлы.
 
-| Ваш PocketBook | Сборка v0.2.1 |
+| Ваш PocketBook | Сборка v0.2.2 |
 |---|---|
 | Era Lite (PB710), Era (PB700), Era Color (PB700K3) | [Основная · ZIP][standard] |
 | InkPad X (PB1040), InkPad Lite (PB970), InkPad 3 (PB740), InkPad 4 (PB743G) | [Основная · ZIP][standard] |
@@ -23,8 +23,8 @@
 | Touch Lux 5 (PB628), Touch HD 3 (PB632), Color (PB633) | [Основная · ZIP][standard] |
 | **InkPad One (PB1030), Verta (PB635), Verta Color (PB635K3), Q (PB5084)** | [Экспериментальная · armhf ZIP][armhf] |
 
-[standard]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.1/PocketDrop-v0.2.1.zip
-[armhf]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.1/PocketDrop-v0.2.1-armhf.zip
+[standard]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.2/PocketDrop-v0.2.2.zip
+[armhf]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.2/PocketDrop-v0.2.2-armhf.zip
 
 **Статус проверки.** Основная целевая модель — Era Lite (PB710), прошивка `U710.6.11.2124`. Выбор сборки основан на [данных о прошивках и платформах](docs/build-plan.md#firmware). Интерфейс проверен в симуляторе InkView. Работа PocketDrop на физических ридерах пока не подтверждена.
 
@@ -47,7 +47,7 @@
 5. Нажмите **Выйти** на ридере. PocketDrop остановит приём, запросит обновление библиотеки и выключит Wi-Fi.
 
 <p align="center">
-  <a href="docs/images/reader-start.png"><img src="docs/images/reader-start.png" width="28%" alt="Экран ридера в симуляторе с кнопкой «Начать приём»"></a>
+  <a href="docs/images/reader-start.png"><img src="docs/images/reader-start.png" width="28%" alt="Стартовый экран ридера в симуляторе: книга с закладкой и кнопка «Начать приём»"></a>
   <a href="docs/images/phone-pin.png"><img src="docs/images/phone-pin.png" width="24%" alt="Ввод шестизначного кода в браузере телефона"></a>
   <a href="docs/images/desktop.png"><img src="docs/images/desktop.png" width="44%" alt="Страница на компьютере с кнопкой «Выбрать книги» и областью для перетаскивания файлов"></a>
 </p>

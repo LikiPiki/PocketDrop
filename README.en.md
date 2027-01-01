@@ -4,7 +4,7 @@
 
 Send books from your phone or computer to your PocketBook over Wi-Fi using a web browser. The reader hosts the upload page, so you don’t need an internet connection, an account or a cloud service.
 
-**[Download PocketDrop v0.2.1 — choose your model](#download)** · [Release notes and SHA-256 checksums](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.1)
+**[Download PocketDrop v0.2.2 — choose your model](#download)** · [Release notes and SHA-256 checksums](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.2)
 
 ![PocketDrop on a PocketBook Era and in a phone browser, both showing three books saved](docs/images/pocketdrop-era-en.webp)
 
@@ -14,7 +14,7 @@ Send books from your phone or computer to your PocketBook over Wi-Fi using a web
 
 Find your model code under **Settings → About Device** and download one ZIP from the matching row. For example, **InkPad X (PB1040)** and **InkPad One (PB1030)** need different files.
 
-| Your PocketBook | v0.2.1 build |
+| Your PocketBook | v0.2.2 build |
 |---|---|
 | Era Lite (PB710), Era (PB700), Era Color (PB700K3) | [Standard · ZIP][standard] |
 | InkPad X (PB1040), InkPad Lite (PB970), InkPad 3 (PB740), InkPad 4 (PB743G) | [Standard · ZIP][standard] |
@@ -23,8 +23,8 @@ Find your model code under **Settings → About Device** and download one ZIP fr
 | Touch Lux 5 (PB628), Touch HD 3 (PB632), Color (PB633) | [Standard · ZIP][standard] |
 | **InkPad One (PB1030), Verta (PB635), Verta Color (PB635K3), Q (PB5084)** | [Experimental · armhf ZIP][armhf] |
 
-[standard]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.1/PocketDrop-v0.2.1.zip
-[armhf]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.1/PocketDrop-v0.2.1-armhf.zip
+[standard]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.2/PocketDrop-v0.2.2.zip
+[armhf]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.2/PocketDrop-v0.2.2-armhf.zip
 
 **Verification status.** The primary target is the Era Lite (PB710), firmware `U710.6.11.2124`. The table is based on [firmware and platform information](docs/build-plan.md#firmware). The interface was tested in an InkView simulator. PocketDrop hasn’t been verified on physical readers yet.
 
@@ -54,7 +54,7 @@ To uninstall, delete `applications/PocketDrop.app`. To reset the reader’s lang
 6. Tap **Exit** on the reader. PocketDrop requests a library refresh if it saved any books. Find them in **Library → Folders → Books → Inbox** in internal storage. Covers may take a little longer to appear.
 
 <p align="center">
-  <a href="docs/images/reader-start-en.png"><img src="docs/images/reader-start-en.png" width="28%" alt="Reader simulator showing the Start receiving button"></a>
+  <a href="docs/images/reader-start-en.png"><img src="docs/images/reader-start-en.png" width="28%" alt="Reader welcome screen in the simulator showing a bookmarked book and the Start receiving button"></a>
   <a href="docs/images/phone-pin-en.png"><img src="docs/images/phone-pin-en.png" width="24%" alt="Entering the six-digit access code in a phone browser"></a>
   <a href="docs/images/desktop-en.png"><img src="docs/images/desktop-en.png" width="44%" alt="Desktop upload page with the Choose books button and drag-and-drop area"></a>
 </p>

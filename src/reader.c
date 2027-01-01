@@ -9,6 +9,7 @@
 #include <ifaddrs.h>
 #include <net/if.h>
 #include <spawn.h>
+#include <stdlib.h>
 #include <strings.h>
 #include <sys/wait.h>
 
@@ -231,12 +232,40 @@ static void status_line(void) {
     label(body, 712, 80, text, BLACK);
 }
 
+/* Rounded corners sampled at pixel centres, in half-pixel units. */
+static int corner_inset(int x, int radius) {
+    if (x >= radius) return 0;
+    int dx = 2 * (radius - x) - 1;
+    int dy = 2 * radius - 1;
+    while (dx * dx + dy * dy > 4 * radius * radius) dy -= 2;
+    return radius - (dy + 1) / 2;
+}
+
+/* Monochrome version of the browser's 28 × 36 book, drawn one column at a time. */
+static void draw_book(void) {
+    int u = ((w < h ? w : h) + 90) / 180;
+    int left = w / 2 - 14 * u, top = y(253) - 18 * u;
+    for (int x = 0; x < 28 * u; ++x) {
+        int right = 28 * u - 1 - x;
+        int cover = top + (right + 3) / 7; /* Rise four units across the cover. */
+        int tip = corner_inset(right, u);
+        int upper = cover + corner_inset(x, 4 * u) + tip;
+        int lower = cover + 32 * u - corner_inset(x, 7 * u / 2) - tip;
+        FillArea(left + x, upper, 1, lower - upper, BLACK);
+
+        if (x >= 2 * u) {
+            int pages = corner_inset(x - 2 * u, 3 * u / 2) - tip;
+            FillArea(left + x, cover + 27 * u + pages, 1, 3 * u - 2 * pages, WHITE);
+        }
+        if (x >= 9 * u && x < 17 * u) {
+            int notch = 3 * abs(2 * x + 1 - 26 * u) / 8;
+            FillArea(left + x, cover + u, 1, 12 * u + notch, WHITE);
+        }
+    }
+}
+
 static void welcome(void) {
-    int u = (w < h ? w : h) / 20;
-    int x = w / 2 - 2 * u, top = y(178);
-    FillArea(x, top, 4 * u, 4 * u, BLACK);
-    FillArea(x + u / 4, top + 3 * u, 4 * u - u / 4, u / 2, WHITE);
-    FillArea(x + u, top, u, 2 * u, WHITE);
+    draw_book();
     label(title, 395, 80, tr("Книги по Wi-Fi", "Books over Wi-Fi"), BLACK);
     label(body, 500, 60, tr("Подключите ридер и телефон или компьютер", "Connect your reader and phone or computer"), BLACK);
     label(body, 550, 60, tr("к одной сети Wi-Fi.", "to the same Wi-Fi network."), BLACK);

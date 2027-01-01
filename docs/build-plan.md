@@ -10,9 +10,9 @@
 
 ## Firmware
 
-Ниже — ориентиры для **v0.2.1**, а не минимальные версии прошивок. **A** — сверены загрузчик и зависимости приложения с библиотеками прошивки. **B** — сборка подобрана по платформе и SDK. **C** — экспериментальная сборка по данным о загрузчике и платформе. Запуск PocketDrop на физических устройствах пока не подтверждён.
+Ниже — ориентиры для **v0.2.2**, а не минимальные версии прошивок. **A** — сверены загрузчик и зависимости приложения с библиотеками прошивки. **B** — сборка подобрана по платформе и SDK. **C** — экспериментальная сборка по данным о загрузчике и платформе. Запуск PocketDrop на физических устройствах пока не подтверждён.
 
-These are **v0.2.1** reference firmware versions, not minimum requirements. **A** = loader and application dependencies checked against firmware libraries. **B** = candidate based on platform and SDK. **C** = experimental build based on loader and platform information. PocketDrop has not been verified on physical readers yet.
+These are **v0.2.2** reference firmware versions, not minimum requirements. **A** = loader and application dependencies checked against firmware libraries. **B** = candidate based on platform and SDK. **C** = experimental build based on loader and platform information. PocketDrop has not been verified on physical readers yet.
 
 | Model | Code | Reference firmware | Build | Evidence |
 |---|---|---|---|---|
@@ -40,14 +40,14 @@ These are **v0.2.1** reference firmware versions, not minimum requirements. **A*
 
 Данные о загрузчике и платформе: [InkPad One](https://github.com/koreader/koreader/issues/15018#issuecomment-5083922337), [Verta и Verta Color](https://github.com/koreader/koreader/blob/f2b9777d223179e4c208c2c845d1c6bf3d11d4f3/frontend/device/pocketbook/device.lua#L771-L790), [InkPad One и Q](https://github.com/koreader/koreader/blob/f2b9777d223179e4c208c2c845d1c6bf3d11d4f3/frontend/device/pocketbook/device.lua#L970-L993). Это данные о типе сборки для устройств, а не отчёты о запуске PocketDrop.
 
-## Сборки v0.2.1
+## Сборки v0.2.2
 
 | ZIP в CI | SDK InkView | Загрузчик | Размер `.app` |
 |---|---|---|---|
-| `PocketDrop.zip` | 6.10 B288 | `/lib/ld-linux.so.3` | 106 248 байт |
-| `PocketDrop-armhf.zip` | 6.11 RK3566 | `/lib/ld-linux-armhf.so.3` | 90 348 байт |
+| `PocketDrop.zip` | 6.10 B288 | `/lib/ld-linux.so.3` | 106 760 байт |
+| `PocketDrop-armhf.zip` | 6.11 RK3566 | `/lib/ld-linux-armhf.so.3` | 90 860 байт |
 
-В [сборке для двух платформ](https://github.com/LikiPiki/PocketDrop/actions/runs/53135107184) использованы те же `src/`, `web/` и `VERSION`, что и в [теге v0.2.1](https://github.com/LikiPiki/PocketDrop/tree/v0.2.1). Правила сборки второго ZIP добавлены [после тега](https://github.com/LikiPiki/PocketDrop/commit/f888b7419fb27fc70b2871c0299908501400fa6f). У основной версии набор импортов совпадает с v0.2.0, для которой сверялись библиотеки прошивок.
+Обе сборки используют общие `src/`, `web/` и `VERSION`. Логотип на стартовом экране рисуется через `FillArea`. У каждой сборки загрузчик и набор импортов совпадают с [v0.2.1](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.1). У основной версии набор импортов также совпадает с v0.2.0, для которой сверялись библиотеки прошивок.
 
 Проверены [SDK на закреплённой ревизии](https://github.com/ssttevee/libinkview/tree/5206688e8e4f70304629304bddeca32e306f0967/sdk). У B288 6.5/6.7/6.8/6.10, B300 6.8/6.10 и RK3566 6.11 есть все 28 обязательных импортов InkView. `GetWiFiPowerStatus` необязателен. У 5.19 отсутствует `currentLang`. Наличие символов не гарантирует запуск. Для текущего ELF нужны в том числе `GLIBC_2.17` и инструкции выбранного CPU (`cortex_a7`).
 

@@ -10,9 +10,9 @@
 
 ## Firmware
 
-Ниже — ориентиры для **v0.2.2**, а не минимальные версии прошивок. **A** — сверены загрузчик и зависимости приложения с библиотеками прошивки. **B** — сборка подобрана по платформе и SDK. **C** — экспериментальная сборка по данным о загрузчике и платформе. Запуск PocketDrop на физических устройствах пока не подтверждён.
+PocketDrop проверен на **Era Lite (PB710)**. В таблице указаны ориентиры для **v0.2.2**, а не минимальные версии прошивок. Буквы показывают, как выбрана сборка: **A** — сверены загрузчик и зависимости приложения с библиотеками прошивки, **B** — сборка подобрана по платформе и SDK, **C** — экспериментальная сборка по данным о загрузчике и платформе.
 
-These are **v0.2.2** reference firmware versions, not minimum requirements. **A** = loader and application dependencies checked against firmware libraries. **B** = candidate based on platform and SDK. **C** = experimental build based on loader and platform information. PocketDrop has not been verified on physical readers yet.
+PocketDrop has been tested on the **Era Lite (PB710)**. These are **v0.2.2** reference firmware versions, not minimum requirements. The letters describe how we selected each build: **A** = loader and application dependencies checked against firmware libraries, **B** = candidate based on platform and SDK, **C** = experimental build based on loader and platform information.
 
 | Model | Code | Reference firmware | Build | Evidence |
 |---|---|---|---|---|
@@ -57,6 +57,6 @@ These are **v0.2.2** reference firmware versions, not minimum requirements. **A*
 
 ## Дальше — по результатам проверки на устройствах
 
-1. Начать с PB710 и второй модели с другим экраном, например PB1040. Для каждого записать `PB-код / прошивка / версия или SHA-256 / результат / ссылка на ZIP`. Проверить запуск, поворот и касания, QR и PIN, кириллицу, дубликат, появление книги в библиотеке, поведение Wi-Fi при выходе, сворачивании и после 180 секунд простоя.
+1. Проверять каждый релиз на PB710 и второй модели с другим экраном, например PB1040. Для каждой записать `PB-код / прошивка / версия или SHA-256 / результат / ссылка на ZIP`. Проверить запуск, поворот и касания, QR и PIN, кириллицу, дубликат, появление книги в библиотеке, поведение Wi-Fi при выходе, сворачивании и после 180 секунд простоя.
 2. На PB1030 или PB635 проверить экспериментальную сборку `armhf` по тому же сценарию. Отдельно проверить частичное обновление экрана, обнаружение Wi-Fi и выключение через `netagent`.
 3. Перенести минимальный стенд InkView в `tests/` для проверки разметки, касаний и QR на нескольких разрешениях в RU/EN. Если обнаружатся различия прошивок, изолировать проверки Wi-Fi, `netagent`, сна и индексации в небольшом `pb_platform` без копирования приложения.

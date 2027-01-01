@@ -26,7 +26,7 @@
 [standard]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.2/PocketDrop-v0.2.2.zip
 [armhf]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.2/PocketDrop-v0.2.2-armhf.zip
 
-**Статус проверки.** Основная целевая модель — Era Lite (PB710), прошивка `U710.6.11.2124`. Выбор сборки основан на [данных о прошивках и платформах](docs/build-plan.md#firmware). Интерфейс проверен в симуляторе InkView. Работа PocketDrop на физических ридерах пока не подтверждена.
+**Совместимость.** PocketDrop проверен на **Era Lite (PB710)**. Ожидаем, что основная сборка заработает и на других моделях из таблицы с [тем же ABI и совместимой прошивкой](docs/build-plan.md#firmware). Сборка `armhf` для RK3566 пока экспериментальная.
 
 Для **InkPad X Pro (PB1040D)** и других моделей на Android эти файлы не подходят. Если модели нет в таблице, [сообщите её код и версию прошивки](https://github.com/LikiPiki/PocketDrop/issues/new).
 

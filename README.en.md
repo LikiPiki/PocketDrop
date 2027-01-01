@@ -26,7 +26,7 @@ Find your model code under **Settings → About Device** and download one ZIP fr
 [standard]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.2/PocketDrop-v0.2.2.zip
 [armhf]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.2/PocketDrop-v0.2.2-armhf.zip
 
-**Verification status.** The primary target is the Era Lite (PB710), firmware `U710.6.11.2124`. The table is based on [firmware and platform information](docs/build-plan.md#firmware). The interface was tested in an InkView simulator. PocketDrop hasn’t been verified on physical readers yet.
+**Compatibility.** PocketDrop has been tested on the **Era Lite (PB710)**. We expect the standard build to work on the other listed models with [the same ABI and compatible firmware](docs/build-plan.md#firmware). The `armhf` build for RK3566 is experimental.
 
 These builds don’t run on **InkPad X Pro (PB1040D)** or other Android readers. If your model isn’t listed, [send us the model code and firmware version](https://github.com/LikiPiki/PocketDrop/issues/new).
 

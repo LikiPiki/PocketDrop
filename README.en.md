@@ -1,20 +1,38 @@
-# PocketDrop for PocketBook Era Lite
+# PocketDrop for PocketBook
 
 [Русский](README.md) · **English**
 
 Send books from your phone or computer to your PocketBook over Wi-Fi using a web browser. The reader hosts the upload page, so you don’t need an internet connection, an account or a cloud service.
 
-**[Download PocketDrop v0.2.1 (ZIP)](https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.1/PocketDrop-v0.2.1.zip)** · [Release notes and SHA-256 checksums](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.1)
+**[Download PocketDrop v0.2.1 — choose your model](#download)** · [Release notes and SHA-256 checksums](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.1)
 
 ![PocketDrop on a PocketBook Era and in a phone browser, both showing three books saved](docs/images/pocketdrop-era-en.webp)
 
 *Mockup of the original PocketBook Era with a screen from the InkView simulator. Use the QR code or PIN displayed on your own reader to connect.*
 
-**Target:** PocketBook Era Lite (PB710), firmware `U710.6.11.2124`. PocketDrop has been tested in an InkView simulator. It hasn’t been verified on a physical reader yet.
+## Download
+
+Find your model code under **Settings → About Device** and download one ZIP from the matching row. For example, **InkPad X (PB1040)** and **InkPad One (PB1030)** need different files.
+
+| Your PocketBook | v0.2.1 build |
+|---|---|
+| Era Lite (PB710), Era (PB700), Era Color (PB700K3) | [Standard · ZIP][standard] |
+| InkPad X (PB1040), InkPad Lite (PB970), InkPad 3 (PB740), InkPad 4 (PB743G) | [Standard · ZIP][standard] |
+| InkPad Color (PB741), InkPad Color 2 (PB743C), InkPad Color 3 (PB743K3) | [Standard · ZIP][standard] |
+| Verse Lite (PB619), Verse (PB629), Verse Pro (PB634), Verse Pro Color (PB634K3) | [Standard · ZIP][standard] |
+| Touch Lux 5 (PB628), Touch HD 3 (PB632), Color (PB633) | [Standard · ZIP][standard] |
+| **InkPad One (PB1030), Verta (PB635), Verta Color (PB635K3), Q (PB5084)** | [Experimental · armhf ZIP][armhf] |
+
+[standard]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.1/PocketDrop-v0.2.1.zip
+[armhf]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.1/PocketDrop-v0.2.1-armhf.zip
+
+**Verification status.** The primary target is the Era Lite (PB710), firmware `U710.6.11.2124`. The table is based on [firmware and platform information](docs/build-plan.md#firmware). The interface was tested in an InkView simulator. PocketDrop hasn’t been verified on physical readers yet.
+
+These builds don’t run on **InkPad X Pro (PB1040D)** or other Android readers. If your model isn’t listed, [send us the model code and firmware version](https://github.com/LikiPiki/PocketDrop/issues/new).
 
 ## Install
 
-1. Download the ZIP above and extract it on your computer.
+1. Extract the ZIP for your model on your computer.
 2. Connect the reader by USB and open its internal storage. Copy `PocketDrop.app` into the `applications` folder, replacing the old file if you’re updating.
 3. Safely eject the reader and disconnect the cable.
 
@@ -68,7 +86,7 @@ With Docker and BuildKit, run this from the repository root:
 docker build -o build/dist .
 ```
 
-Docker runs both transfer test suites and produces `build/dist/PocketDrop.zip` containing `PocketDrop.app` and `LICENSE`. [GitHub Actions](https://github.com/LikiPiki/PocketDrop/actions/workflows/build.yml) runs the same command on pull requests, pushes to `main` and manual runs (**Run workflow**). Download the ZIP from **Artifacts** on a successful run.
+Docker runs both transfer test suites, checks the loaders and writes `PocketDrop.zip` and `PocketDrop-armhf.zip` to `build/dist/`. Each contains `PocketDrop.app` and `LICENSE`. [GitHub Actions](https://github.com/LikiPiki/PocketDrop/actions/workflows/build.yml) runs the same command on pull requests, pushes to `main` and manual runs (**Run workflow**). Download the ZIPs from **Artifacts** on a successful run.
 
 Both interfaces use the version from [`VERSION`](VERSION) at build time. Before a release, set it to the release tag in `vX.Y.Z` format.
 
@@ -81,7 +99,7 @@ python3 -m pip install --target build/compiler ziglang==0.14.1
 make -B device ZIG=build/compiler/ziglang/zig
 ```
 
-Install the resulting `build/PocketDrop.app` as described above. The first build needs internet access: `tools/deps.py` downloads pinned versions of [picohttpparser](https://github.com/h2o/picohttpparser), [qrcodegen](https://github.com/nayuki/QR-Code-generator) and the [InkView 6.10 B288 SDK interface](https://github.com/ssttevee/libinkview) and verifies their SHA-256 checksums. The firmware provides `libinkview.so` at runtime.
+The standard build is `build/PocketDrop.app` and the experimental build is `build/armhf/PocketDrop.app`. The first build needs internet access: `tools/deps.py` downloads pinned versions of [picohttpparser](https://github.com/h2o/picohttpparser), [qrcodegen](https://github.com/nayuki/QR-Code-generator) and the [InkView 6.10 B288 and 6.11 RK3566 SDK interfaces](https://github.com/ssttevee/libinkview) and verifies their SHA-256 checksums. The firmware provides `libinkview.so` at runtime.
 
 With a local C compiler, run `make test` to build and test the server on `127.0.0.1` using temporary storage. Run `make test-fat` to exercise the save fallback for older VFAT filesystems without `RENAME_NOREPLACE`.
 

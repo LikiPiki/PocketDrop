@@ -1,16 +1,34 @@
-# PocketDrop для PocketBook Era Lite
+# PocketDrop для PocketBook
 
 **Русский** · [English](README.en.md)
 
 Отправляйте книги с телефона или компьютера на PocketBook через браузер. Страница отправки загружается прямо с ридера по домашней сети Wi-Fi. Интернет, аккаунт и облачные сервисы не нужны.
 
-**[Скачать PocketDrop v0.2.1 для ридера (ZIP)](https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.1/PocketDrop-v0.2.1.zip)** · [Описание релиза и SHA-256](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.1)
+**[Скачать PocketDrop v0.2.1 — выбрать модель](#скачать)** · [Описание релиза и SHA-256](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.1)
 
 ![PocketDrop на экране PocketBook Era и в браузере телефона: три книги сохранены](docs/images/pocketdrop-era.webp)
 
 *Макет классического PocketBook Era с экраном из симулятора InkView. Для подключения используйте QR-код или PIN со своего ридера.*
 
-Целевая модель — PocketBook Era Lite (PB710), прошивка `U710.6.11.2124`. Приложение проверено в симуляторе InkView. Работа на физическом ридере пока не подтверждена.
+## Скачать
+
+Найдите код модели в **Настройки → Об устройстве** и скачайте один ZIP из своей строки. Например, для **InkPad X (PB1040)** и **InkPad One (PB1030)** нужны разные файлы.
+
+| Ваш PocketBook | Сборка v0.2.1 |
+|---|---|
+| Era Lite (PB710), Era (PB700), Era Color (PB700K3) | [Основная · ZIP][standard] |
+| InkPad X (PB1040), InkPad Lite (PB970), InkPad 3 (PB740), InkPad 4 (PB743G) | [Основная · ZIP][standard] |
+| InkPad Color (PB741), InkPad Color 2 (PB743C), InkPad Color 3 (PB743K3) | [Основная · ZIP][standard] |
+| Verse Lite (PB619), Verse (PB629), Verse Pro (PB634), Verse Pro Color (PB634K3) | [Основная · ZIP][standard] |
+| Touch Lux 5 (PB628), Touch HD 3 (PB632), Color (PB633) | [Основная · ZIP][standard] |
+| **InkPad One (PB1030), Verta (PB635), Verta Color (PB635K3), Q (PB5084)** | [Экспериментальная · armhf ZIP][armhf] |
+
+[standard]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.1/PocketDrop-v0.2.1.zip
+[armhf]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.1/PocketDrop-v0.2.1-armhf.zip
+
+**Статус проверки.** Основная целевая модель — Era Lite (PB710), прошивка `U710.6.11.2124`. Выбор сборки основан на [данных о прошивках и платформах](docs/build-plan.md#firmware). Интерфейс проверен в симуляторе InkView. Работа PocketDrop на физических ридерах пока не подтверждена.
+
+Для **InkPad X Pro (PB1040D)** и других моделей на Android эти файлы не подходят. Если модели нет в таблице, [сообщите её код и версию прошивки](https://github.com/LikiPiki/PocketDrop/issues/new).
 
 ## Установка
 
@@ -62,20 +80,20 @@
 docker build -o build/dist .
 ```
 
-Docker запустит оба набора тестов передачи и соберёт `build/dist/PocketDrop.zip` с `PocketDrop.app` и `LICENSE`. [GitHub Actions](https://github.com/LikiPiki/PocketDrop/actions/workflows/build.yml) выполняет ту же команду для pull request, при пуше в `main` и по кнопке **Run workflow**. ZIP доступен в разделе **Artifacts** успешной сборки.
+Docker запустит оба набора тестов передачи, проверит загрузчики и сохранит в `build/dist/` два архива: `PocketDrop.zip` и `PocketDrop-armhf.zip`. В каждом — `PocketDrop.app` и `LICENSE`. [GitHub Actions](https://github.com/LikiPiki/PocketDrop/actions/workflows/build.yml) выполняет ту же команду для pull request, при пуше в `main` и по кнопке **Run workflow**. Оба ZIP доступны в разделе **Artifacts** успешной сборки.
 
 Оба интерфейса получают номер из файла [`VERSION`](VERSION) при сборке. Перед выпуском укажите в нём тег релиза в формате `vX.Y.Z`.
 
 ### На Mac без Docker
 
-Понадобятся Python 3, make и Zig 0.14.1. При первой сборке `tools/deps.py` скачивает по фиксированным ревизиям и сверяет SHA-256 исходников [picohttpparser](https://github.com/h2o/picohttpparser), [qrcodegen](https://github.com/nayuki/QR-Code-generator) и [интерфейса SDK InkView 6.10 B288](https://github.com/ssttevee/libinkview). Тексты MIT-лицензий встроены в страницу. `libinkview.so` при запуске предоставляет прошивка.
+Понадобятся Python 3, make и Zig 0.14.1. При первой сборке `tools/deps.py` скачивает по фиксированным ревизиям и сверяет SHA-256 исходников [picohttpparser](https://github.com/h2o/picohttpparser), [qrcodegen](https://github.com/nayuki/QR-Code-generator) и [интерфейсов SDK InkView 6.10 B288 и 6.11 RK3566](https://github.com/ssttevee/libinkview). Тексты MIT-лицензий встроены в страницу. `libinkview.so` при запуске предоставляет прошивка.
 
 ```sh
 python3 -m pip install --target build/compiler ziglang==0.14.1
 make -B device ZIG=build/compiler/ziglang/zig
 ```
 
-Готовый файл — `build/PocketDrop.app`.
+Основная сборка — `build/PocketDrop.app`, экспериментальная — `build/armhf/PocketDrop.app`.
 
 Для разработки: `make test` компилирует тот же сервер на Mac и проверяет его на `127.0.0.1` с временной папкой. `make test-fat` принудительно включает алгоритм записи для старой VFAT без `RENAME_NOREPLACE`. `node tests/browser.cjs` запускает проверки с Playwright, Chromium и WebKit (пути к браузерам можно указать в `CHROMIUM` и `WEBKIT`). Установка Playwright при необходимости: `npm install --no-save playwright`, `npx playwright install chromium webkit`.
 

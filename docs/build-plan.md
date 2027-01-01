@@ -10,9 +10,9 @@
 
 ## Firmware
 
-PocketDrop проверен на **Era Lite (PB710)**. В таблице указаны ориентиры для **v0.2.2**, а не минимальные версии прошивок. Буквы показывают, как выбрана сборка: **A** — сверены загрузчик и зависимости приложения с библиотеками прошивки, **B** — сборка подобрана по платформе и SDK, **C** — экспериментальная сборка по данным о загрузчике и платформе.
+PocketDrop проверен на **Era Lite (PB710)**. Версии прошивок в таблице сверяли при подготовке v0.2.2. Это ориентиры, а не минимальные требования. Буквы показывают, как выбрана сборка: **A** — сверены загрузчик и зависимости приложения с библиотеками прошивки, **B** — сборка подобрана по платформе и SDK, **C** — экспериментальная сборка по данным о загрузчике и платформе.
 
-PocketDrop has been tested on the **Era Lite (PB710)**. These are **v0.2.2** reference firmware versions, not minimum requirements. The letters describe how we selected each build: **A** = loader and application dependencies checked against firmware libraries, **B** = candidate based on platform and SDK, **C** = experimental build based on loader and platform information.
+PocketDrop has been tested on the **Era Lite (PB710)**. Firmware versions were recorded for v0.2.2 as reference points, not minimum requirements. The letters describe how we selected each build: **A** = loader and application dependencies checked against firmware libraries, **B** = candidate based on platform and SDK, **C** = experimental build based on loader and platform information.
 
 | Model | Code | Reference firmware | Build | Evidence |
 |---|---|---|---|---|
@@ -40,14 +40,28 @@ PocketDrop has been tested on the **Era Lite (PB710)**. These are **v0.2.2** ref
 
 Данные о загрузчике и платформе: [InkPad One](https://github.com/koreader/koreader/issues/15018#issuecomment-5083922337), [Verta и Verta Color](https://github.com/koreader/koreader/blob/f2b9777d223179e4c208c2c845d1c6bf3d11d4f3/frontend/device/pocketbook/device.lua#L771-L790), [InkPad One и Q](https://github.com/koreader/koreader/blob/f2b9777d223179e4c208c2c845d1c6bf3d11d4f3/frontend/device/pocketbook/device.lua#L970-L993). Это данные о типе сборки для устройств, а не отчёты о запуске PocketDrop.
 
-## Сборки v0.2.4
+## Performance
+
+Весь PocketDrop v1.0.0 помещается в один файл до **120 КиБ**. В него уже встроена [страница отправки](../web/index.html): **23 068 байт** вместе со стилями, скриптом, логотипом и лицензиями. Браузер загружает её одним запросом с ридера. Внешних запросов нет.
+
+PocketDrop v1.0.0 fits in **one file under 120 KiB**. The reader serves the entire [upload page](../web/index.html) in a single request: **23,068 bytes** including styles, script, logo and licenses. No external requests.
 
 | ZIP в CI | SDK InkView | Загрузчик | Размер `.app` |
 |---|---|---|---|
 | `PocketDrop.zip` | 6.10 B288 | `/lib/ld-linux.so.3` | 122 812 байт |
 | `PocketDrop-armhf.zip` | 6.11 RK3566 | `/lib/ld-linux-armhf.so.3` | 106 784 байта |
 
-Обе сборки используют общие `src/`, `web/` и `VERSION`. По сравнению с [v0.2.3](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.3) загрузчики, библиотеки и импортируемые функции не изменились.
+Браузер отправляет книги по очереди. [Сервер](../src/server.c) читает до **32 КиБ** за раз и сразу [пишет данные в файл](../src/books.c). Файл размером 512 МиБ не требует 512 МиБ оперативной памяти. Ответ `201 Created` уходит после завершения записи.
+
+The browser sends one book at a time. The [server](../src/server.c) reads up to **32 KiB** at a time and [writes each chunk to disk](../src/books.c). A 512 MiB book doesn’t require 512 MiB of RAM. The server returns `201 Created` after saving the file.
+
+**Замер сервера на Mac, без Wi-Fi.** На Apple M4 Pro (macOS 27.3, `make -B host CFLAGS=-Os`) отправляли файлы на `127.0.0.1`. Медиана 11 запросов `POST /upload` после одного прогрева на каждый размер, от начала запроса до ответа `201`: **1 МиБ — 1,8 мс; 10 МиБ — 9,5 мс; 32 МиБ — 14,3 мс**. Содержимое сверяли после каждого замера. Отдельно передали 512 МиБ и сверили SHA-256. На читалке время зависит от Wi-Fi и скорости записи в её память.
+
+**Mac server benchmark, no Wi-Fi.** On an Apple M4 Pro (macOS 27.3, `make -B host CFLAGS=-Os`) the median time from starting `POST /upload` on `127.0.0.1` to receiving `201` was **1.8 ms for 1 MiB, 9.5 ms for 10 MiB and 14.3 ms for 32 MiB**. We ran one warm-up and 11 timed uploads per size and verified each saved file afterwards. A separate 512 MiB upload passed a SHA-256 check. Actual reader speeds depend on Wi-Fi and storage.
+
+## Сборки v1.0.0
+
+Обе сборки используют общие `src/`, `web/` и `VERSION`. По сравнению с [v0.2.4](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.4) загрузчики, библиотеки и импортируемые функции не изменились.
 
 `tools/logo.py` берёт геометрию логотипа из SVG в `web/index.html`. На стартовом экране её рисует `FillArea`. При первом запуске `src/launcher.c` создаёт два 8-битных BMP 100 × 100 в `applications/icons`, сохраняет исходный `view.json` в `view.json.pocketdrop.bak` и меняет только запись PocketDrop в `applications` и ссылку в группе `@General`. Наличие резервной копии защищает от повторной установки, в том числе после ручного сброса в v0.2.3. Уже настроенные ярлыки и значки PB Community Market сохраняются.
 

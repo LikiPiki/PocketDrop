@@ -2,9 +2,11 @@
 
 [Русский](README.md) · **English**
 
-Send books from your phone or computer to your PocketBook over Wi-Fi using a web browser. The reader hosts the upload page, so you don’t need an internet connection, an account or a cloud service.
+PocketDrop is a tiny app for one job: **getting books onto your PocketBook quickly over Wi-Fi**. Scan the QR code, pick your books in a browser and they go straight to your reader. No internet connection, cloud service or account required.
 
-**[Download PocketDrop v0.2.4 — choose your model](#download)** · [Release notes and SHA-256 checksums](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.2.4)
+Copy **[one file under 120 KiB](docs/build-plan.md#performance)** to your reader. There’s nothing to install on your phone or computer.
+
+**[Download PocketDrop v1.0.0 — choose your model](#download)** · [Release notes and SHA-256 checksums](https://github.com/LikiPiki/PocketDrop/releases/tag/v1.0.0)
 
 ![PocketDrop on a PocketBook Era and in a phone browser, both showing three books saved](docs/images/pocketdrop-era-en.webp)
 
@@ -14,7 +16,7 @@ Send books from your phone or computer to your PocketBook over Wi-Fi using a web
 
 Find your model code under **Settings → About Device** and download one ZIP from the matching row. For example, **InkPad X (PB1040)** and **InkPad One (PB1030)** need different files.
 
-| Your PocketBook | v0.2.4 build |
+| Your PocketBook | v1.0.0 build |
 |---|---|
 | Era Lite (PB710), Era (PB700), Era Color (PB700K3) | [Standard · ZIP][standard] |
 | InkPad X (PB1040), InkPad Lite (PB970), InkPad 3 (PB740), InkPad 4 (PB743G) | [Standard · ZIP][standard] |
@@ -23,8 +25,8 @@ Find your model code under **Settings → About Device** and download one ZIP fr
 | Touch Lux 5 (PB628), Touch HD 3 (PB632), Color (PB633) | [Standard · ZIP][standard] |
 | **InkPad One (PB1030), Verta (PB635), Verta Color (PB635K3), Q (PB5084)** | [Experimental · armhf ZIP][armhf] |
 
-[standard]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.4/PocketDrop-v0.2.4.zip
-[armhf]: https://github.com/LikiPiki/PocketDrop/releases/download/v0.2.4/PocketDrop-v0.2.4-armhf.zip
+[standard]: https://github.com/LikiPiki/PocketDrop/releases/download/v1.0.0/PocketDrop-v1.0.0.zip
+[armhf]: https://github.com/LikiPiki/PocketDrop/releases/download/v1.0.0/PocketDrop-v1.0.0-armhf.zip
 
 **Compatibility.** PocketDrop has been tested on the **Era Lite (PB710)**. We expect the standard build to work on the other listed models with [the same ABI and compatible firmware](docs/build-plan.md#firmware). The `armhf` build for RK3566 is experimental.
 
@@ -50,8 +52,6 @@ If a shortcut remains, remove the `U_pocketdrop` entry from `applications` and i
 
 ## Send books
 
-**Language.** The reader and browser each default to Russian if their language is Russian, and English otherwise. Tap **RU** or **EN** in the top right to switch, even during a transfer. The reader remembers your choice. The browser remembers it for the current address if local storage is enabled.
-
 1. Connect the reader and your phone or computer to the **same trusted Wi-Fi network**. PocketDrop uses plain HTTP, so neither the access code nor the books are encrypted in transit.
 2. On the reader, open **Applications → PocketDrop** and tap **Start receiving**. Keep PocketDrop on screen until the transfer finishes.
 3. Connect from your phone or computer:
@@ -67,6 +67,8 @@ If a shortcut remains, remove the `U_pocketdrop` entry from `applications` and i
   <a href="docs/images/desktop-en.png"><img src="docs/images/desktop-en.png" width="44%" alt="Desktop upload page with the Choose books button and drag-and-drop area"></a>
 </p>
 
+**Language.** The reader and browser each default to Russian if their language is Russian, and English otherwise. Tap **RU** or **EN** in the top right to switch, even during a transfer. The reader remembers your choice. The browser remembers it for the current address if local storage is enabled.
+
 ## When a session ends
 
 - **Exit or three minutes of inactivity:** PocketDrop stops receiving, asks the reader to turn off Wi-Fi and closes. The timer starts when you tap **Start receiving**. It resets when you connect successfully, when the reader receives book data and when it finishes saving a file. An active transfer can take longer than three minutes.
@@ -76,7 +78,7 @@ If a shortcut remains, remove the `U_pocketdrop` entry from `applications` and i
 
 ## File limits and recovery
 
-- Accepted extensions: `.epub`, `.fb2`, `.fb2.zip`, `.pdf`, `.djvu`, `.djv`, `.mobi` and `.txt`. Files must be nonempty and **at most 512 MiB each**. PocketDrop checks the extension and saves the file without converting it.
+- Accepted extensions: `.epub`, `.fb2`, `.fb2.zip`, `.pdf`, `.djvu`, `.djv`, `.mobi` and `.txt`. Files must be nonempty and **at most 512 MiB each**. PocketDrop checks the extension and writes the file in chunks without converting it. Even a large PDF never needs to fit in the reader’s RAM.
 - Existing files are never overwritten. To keep both copies, rename the new file before sending it again.
 - If the reader loses power while saving, start another session. PocketDrop will try to recover complete `.pd-….ready` files. If the original name is taken, even by an empty file, look for `Recovered-1-…` in `Books/Inbox`. Incomplete `.part` files stay out of the library.
 

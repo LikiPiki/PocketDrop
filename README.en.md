@@ -6,6 +6,10 @@ Send books from your phone or computer to your PocketBook over Wi-Fi using a web
 
 **[Download PocketDrop v0.1.1 (ZIP)](https://github.com/LikiPiki/PocketDrop/releases/download/v0.1.1/PocketDrop-v0.1.1.zip)** · [Release notes and SHA-256 checksums](https://github.com/LikiPiki/PocketDrop/releases/tag/v0.1.1)
 
+![PocketDrop on a PocketBook Era and in a phone browser, both showing three books saved](docs/images/pocketdrop-era.webp)
+
+*Mockup of the original PocketBook Era with a screen from the InkView simulator. Use the QR code or PIN displayed on your own reader to connect.*
+
 **Target:** PocketBook Era Lite (PB710), firmware `U710.6.11.2124`. PocketDrop has been tested in an InkView simulator. It hasn’t been verified on a physical reader yet.
 
 ## Install
@@ -28,6 +32,12 @@ Both the reader app and the browser page are **in Russian**. English translation
 4. Tap **Выбрать книги** (Choose books) and select one or more files, or drag them onto the page. Uploads start automatically, one file at a time.
 5. Keep the page open until you see **Готово** (Done). Check **Сохранено X из Y** (Saved X of Y). The queue can finish with some files skipped.
 6. Tap **Выйти** (Exit) on the reader. PocketDrop requests a library refresh if it saved any books. Find them in **Библиотека** (Library) → **Папки** (Folders) → **Books → Inbox** in internal storage. Covers may take a little longer to appear.
+
+<p align="center">
+  <a href="docs/images/reader-start.png"><img src="docs/images/reader-start.png" width="28%" alt="Reader simulator showing the Start receiving button"></a>
+  <a href="docs/images/phone-pin.png"><img src="docs/images/phone-pin.png" width="24%" alt="Entering the six-digit access code in a phone browser"></a>
+  <a href="docs/images/desktop.png"><img src="docs/images/desktop.png" width="44%" alt="Desktop upload page with the Choose books button and drag-and-drop area"></a>
+</p>
 
 ## When a session ends
 
